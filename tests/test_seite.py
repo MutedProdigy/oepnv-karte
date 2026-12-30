@@ -5,16 +5,16 @@ Ausführen:   python3 build.py && .venv/bin/python tests/test_seite.py
 Bilder landen in tests/bilder/. Nimmt ein installiertes Chrome oder Chromium,
 sonst vorher:  .venv/bin/playwright install chromium
 """
-import pathlib, re, shutil, sys
+import pathlib, re, sys
 from datetime import datetime, timezone
 from urllib.parse import parse_qs, urlparse
 from playwright.sync_api import sync_playwright
 import attrappe as A
+from werkzeug import CHROME
 
 W = pathlib.Path(__file__).resolve().parent
 BILDER = W / 'bilder'; BILDER.mkdir(exist_ok=True)
 SEITE = (W.parent / 'dist/index.html').as_uri()
-CHROME = next(filter(None, map(shutil.which, ('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'))), None)
 KRONAU = 'de-DELFI_de:08215:1863'; WIESLOCH = 'de-DELFI_de:08226:4252'
 fehler = []
 

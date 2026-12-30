@@ -11,7 +11,7 @@ Autoverkehr ist ausdrücklich nicht gewünscht. Sprache von Oberfläche und Code
 - `vendor/`: Leaflet 1.9.4 und Schrift Istok Web, beides wird eingebettet
 - `dist/index.html`: Ergebnis, nicht von Hand ändern. `dist/webseite.zip` ist dasselbe als ZIP
 - `.github/workflows/seite.yml`: baut bei jedem Push auf `main` und veröffentlicht auf GitHub Pages
-- `tests/`: `attrappe.py` baut die Antworten der Dienste nach, `test_seite.py` bedient die Seite
+- `tests/`: `attrappe.py` baut die Antworten der Dienste nach, `test_seite.py` bedient die Seite, `test_fehler.py` prüft die am 30.12.2026 behobenen Fehler einzeln (mit einer älteren `index.html` als Argument auch zur Gegenprobe)
 
 ## Befehle
 
@@ -19,6 +19,7 @@ Autoverkehr ist ausdrücklich nicht gewünscht. Sprache von Oberfläche und Code
 python3 build.py                                   # braucht nur Python
 python3 -m venv .venv && .venv/bin/pip install playwright   # einmalig
 .venv/bin/python tests/test_seite.py               # nach dem Bauen
+.venv/bin/python tests/test_fehler.py              # ebenso, beide können gleichzeitig laufen
 python3 -m http.server -d dist 8000                # http://localhost:8000, dort geht auch der Standort
 ```
 
@@ -65,7 +66,17 @@ Quelle: https://transitous.org/api/. Vor Änderungen am Abrufverhalten dort nach
 - `/trip` nennt als `headsign` das Fahrziel vom ersten Halt („Speyer Hbf“ bei einer S3 Germersheim–Karlsruhe). Die Fahrtansicht zeigt deshalb `tripTo`
 - Ortssuche: Die Koordinate gehört in `place`, `placeBias` ist nur die Gewichtung (3)
 - Fußwege beim Umstieg enthalten eine Mindestumsteigezeit (5 min für 60 m). `knapp()` rechnet deshalb mit dem Weg in Metern, nicht mit der Dauer
+- Heidelberger Bergbahn: Verkehrsmittel `AERIAL_LIFT`, Linie „20“ wie eine Buslinie. `nameVon()` macht daraus „Bergbahn“, sie zählt zu den Straßenbahnen
+- Störungen des KVV haben teils mehrere Zeiträume. Es gilt der laufende oder nächste, nicht der erste
+- Unbekannte Haltestellen-IDs beantwortet der Dienst mit 404. Nur dann (HTTP 4xx außer 429) sucht `mitId()` eine neue und speichert sie
 - Fahrzeugpositionen, Abfahrten und Meldungen sind fremder Text: vor dem Einsetzen immer `esc()`
+
+## Verhalten, das leicht kaputtgeht
+
+- Restzeiten stehen in `data-r` und laufen über `restzeiten()` jede Sekunde weiter. Nie nur beim Laden ausrechnen
+- Auffrischen und „Spätere Verbindungen“ unter „Route“ beziehen sich auf `VB.ro.frage`, die abgeschickte Suche, nicht auf das Formular
+- Ein Fehlabruf darf brauchbare Angaben nicht löschen, sondern nur einen Hinweis ergänzen
+- Antworten können nach einem Reiterwechsel oder nach Verschieben der Karte ankommen (`offen`, `hand`). Dann nichts zeichnen oder verschieben
 
 ## Linienwege einer Haltestelle
 
