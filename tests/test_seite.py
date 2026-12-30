@@ -5,7 +5,7 @@ Ausführen:   python3 build.py && .venv/bin/python tests/test_seite.py
 Bilder landen in tests/bilder/. Nimmt ein installiertes Chrome oder Chromium,
 sonst vorher:  .venv/bin/playwright install chromium
 """
-import pathlib, shutil, sys
+import pathlib, re, shutil, sys
 from playwright.sync_api import sync_playwright
 import attrappe as A
 
@@ -33,7 +33,12 @@ def durchlauf(b, name, w, h, dunkel, standort):
     bild = lambda n: p.screenshot(path=str(BILDER / f'{name}-{n}.png'))
     fragt = lambda r, h: any(f"'{r}Place': ['{h}']" in l for l in A.log)
     klick = lambda s, ms=700: (p.click(s), p.wait_for_timeout(ms))
-    pruefe('Karte zählt Fahrten', 'Fahrten auf der Karte' in x('#lage'), x('#lage')); bild('strecken')
+    pruefe('Karte zählt Fahrten', re.fullmatch(r'\d+ Fahrten' + ('' if name == 'handy' else ' auf der Karte'), x('#lage')), x('#lage')); bild('strecken')
+    k, m = p.locator('header').bounding_box(), p.locator('#map').bounding_box()
+    if name == 'handy':
+        pruefe('Handy ohne Kopfbalken', m['y'] == 0 and k['y'] >= m['height'] and k['height'] < 34 and p.locator('h1').count() == 1, (k, m))
+        p.set_viewport_size(dict(width=360, height=h)); p.wait_for_timeout(200); pruefe('Statuszeile passt auf 360 px', p.locator('header').bounding_box()['height'] < 34, x('header')); p.set_viewport_size(dict(width=w, height=h)); p.wait_for_timeout(300)
+    else: pruefe('Rechner mit Kopfbalken', k['y'] == 0 and k['height'] > 60 and m['y'] >= k['height'], (k, m))
     e = x('#svE'); pruefe('Strecke zeigt S3 und RE73', 'S3' in e and 'RE73' in e, e)
     pruefe('Strecke fragt nur Kronau ab', fragt('from', KRONAU) and not any('1862' in l for l in A.log) and not p.locator('#bf').count(), A.log); pruefe('Ausfall wird gemeldet', 'fällt aus' in e, e)
     pruefe('Beim Öffnen nur eine Verbindungsabfrage', sum(l.startswith("{'fromPlace'") for l in A.log) == 1, A.log)
@@ -52,6 +57,9 @@ def durchlauf(b, name, w, h, dunkel, standort):
     p.eval_on_selector('aside', 'a => a.scrollTop = a.scrollHeight'); klick('#tabs [data-t=ab]', 400)
     pruefe('Reiter beginnt oben', p.evaluate("document.querySelector('#ab').getBoundingClientRect().top - document.querySelector('#tabs').getBoundingClientRect().bottom") >= -1)
     e = x('#tafel'); pruefe('Abfahrten ohne Doppelte', e.count('Ittersbach') == 1 and 'S11 S11' not in e, e); pruefe('Fremder Text bleibt Text', '<b>x</b>' in e, e)
+    if name == 'handy':
+        u, k = p.locator('#hname').bounding_box(), p.locator('#hin').bounding_box()
+        pruefe('Haltestelle steht in einer Zeile über den Knöpfen', u['height'] < 30 and k['y'] >= u['y'] + u['height'], (x('#hname'), u, k))
     p.fill('#suche', 'Kronau'); p.wait_for_timeout(700); klick('#treffer button', 900); pruefe('Haltestelle gewechselt', x('#hname') == 'Kronau Ortsmitte', x('#hname')); bild('abfahrten')
     klick('#tabs [data-t=st]', 200); klick('#st summary >> nth=0', 200); e = x('#st'); pruefe('Störungen gefiltert und bereinigt', 'Daxlanden' in e and 'Baden-Baden' not in e and 'alert' not in e, e)
     p.fill('#nur', 's31'); p.wait_for_timeout(1200); pruefe('Linienfilter', '1 Fahrt der Linie S31' in x('#lage'), x('#lage'))

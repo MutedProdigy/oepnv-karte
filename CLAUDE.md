@@ -68,11 +68,16 @@ Quelle: https://transitous.org/api/. Vor Änderungen am Abrufverhalten dort nach
 
 ## Offen
 
-1. Stoßzeit prüfen: Getestet wurde nur abends mit 456 Fahrten und am 30.12.2026 früh (Ferien) mit rund 300
+Nichts (Stand 30.12.2026).
+
+Stoßzeit geprüft mit Fahrplandaten: Do 14.01.2027, 7:15 Uhr ist mit 764 Fahrten in Handygröße (Ferien, 30.12.2026, 7:20 Uhr: 574) die vollste von zehn geprüften Uhrzeiten. Bei sechsfach gebremstem Prozessor braucht das Zeichnen im Mittel 13 ms pro Sekunde, Verschieben 28 ms je Bild, die Schilder bleiben lesbar. Eine Live-Prüfung nach den Ferien braucht Cons nicht
+
+Zum Nachstellen: `map/trips`, `stoptimes` und `plan` liefern auch für künftige Tage den Fahrplan. Dafür im Test `Date` verschieben und an `stoptimes` und `plan` die Zeit als `time` anhängen
 
 ## Entscheidungen (30.12.2026)
 
 - Online seit 30.12.2026: https://mutedprodigy.github.io/oepnv-karte/, Quellcode https://github.com/MutedProdigy/oepnv-karte (GitHub Pages, jeder Push auf `main` veröffentlicht). Kontakt auf der Seite sind die GitHub-Issues, keine E-Mail-Adresse
+- Handy (bis 859 px) ohne Kopfbalken: Die Karte beginnt oben, Fahrtenzahl, Verspätungen und Fehlermeldung stehen als Zeile darunter. Am Rechner bleibt der Balken. Texte nur für eine der beiden Ansichten tragen `.lang` (Rechner) oder `.kurz` (Handy)
 - Commits in diesem Repository laufen über die anonyme GitHub-Adresse (`git config user.email`, nur hier eingestellt)
 
 ## Regeln
