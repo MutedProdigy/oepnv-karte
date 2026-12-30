@@ -1,0 +1,59 @@
+"""Bedient die gebaute Seite im Browser mit nachgebauten Daten.
+
+Einrichten:  python3 -m venv .venv && .venv/bin/pip install playwright
+Ausführen:   python3 build.py && .venv/bin/python tests/test_seite.py
+Bilder landen in tests/bilder/. Nimmt ein installiertes Chrome oder Chromium,
+sonst vorher:  .venv/bin/playwright install chromium
+"""
+import pathlib, shutil, sys
+from playwright.sync_api import sync_playwright
+import attrappe as A
+
+W = pathlib.Path(__file__).resolve().parent
+BILDER = W / 'bilder'; BILDER.mkdir(exist_ok=True)
+SEITE = (W.parent / 'dist/index.html').as_uri()
+CHROME = next(filter(None, map(shutil.which, ('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'))), None)
+fehler = []
+
+def pruefe(name, ok, ist=''):
+    print(('  ok     ' if ok else '  FEHLER ') + name + ('' if ok else f' -> {ist}'))
+    if not ok: fehler.append(name)
+
+def seite(b, w, h, dunkel=False, standort=True):
+    c = b.new_context(viewport=dict(width=w, height=h), device_scale_factor=1.5, color_scheme='dark' if dunkel else 'light', locale='de-DE',
+                      timezone_id='Europe/Berlin', geolocation=dict(latitude=49.2125, longitude=8.6530), permissions=['geolocation'] if standort else [])
+    p = c.new_page(); p.fehl = []; p.on('pageerror', lambda e: p.fehl.append(str(e)))
+    p.route('**/*', A.route); p.goto(SEITE); p.wait_for_timeout(1800)
+    p.x = lambda s: ' '.join(p.inner_text(s).split())
+    return p
+
+def durchlauf(b, name, w, h, dunkel, standort):
+    print(name); A.netz['da'] = True; p = seite(b, w, h, dunkel, standort); x = p.x
+    bild = lambda n: p.screenshot(path=str(BILDER / f'{name}-{n}.png'))
+    klick = lambda s, ms=700: (p.click(s), p.wait_for_timeout(ms))
+    pruefe('Karte zählt Fahrten', 'Fahrten auf der Karte' in x('#lage'), x('#lage')); bild('strecken')
+    e = x('#svE'); pruefe('Strecke zeigt S3 und RE73', 'S3' in e and 'RE73' in e, e)
+    pruefe('S3 nennt beide Bahnhöfe', 'ab Kronau' in e and 'Süd' in e, e); pruefe('Ausfall wird gemeldet', 'fällt aus' in e, e)
+    klick('#svE [data-k] >> nth=0'); pruefe('Details klappen auf', 'Zwischenhalte' in x('#svE .vd'), ''); bild('strecke-offen')
+    klick('#svE [data-f] >> nth=0'); pruefe('Fahrt mit allen Halten', 'nächster Halt Bad Schönborn Süd' in x('#fahrt') and 'Halt entfällt' in x('#fahrt'), x('#fahrt')); klick('#zu', 200)
+    n = p.locator('#svE .v').count(); klick('#svE [data-mehr]'); pruefe('Spätere Verbindungen kommen dazu', p.locator('#svE .v').count() > n, n)
+    klick('[data-s="1"]'); pruefe('Rückrichtung', 'bis Kronau' in x('#svE'), x('#svE')); klick('[data-b=s]'); pruefe('Nur Süd ohne RE73', 'RE73' not in x('#svE') and 'S3' in x('#svE'), x('#svE'))
+    klick('#tabs [data-t=ro]', 100); klick('#nach', 100); p.fill('#nach', 'Schloss Heidelberg'); p.wait_for_timeout(700)
+    klick('#nachL button >> nth=-1', 1500); e = x('#roE')
+    if standort: pruefe('Route vom Standort', 'Losgehen um' in e and 'am Ziel um' in e, e); pruefe('Knapper Umstieg markiert', 'Knapper Umstieg' in e, e)
+    else:
+        pruefe('Hinweis ohne Standort', 'nicht freigegeben' in e, e); p.fill('#von', 'Kronau'); p.wait_for_timeout(700); klick('#vonL button >> nth=0', 1200); pruefe('Route ab Haltestelle', 'S7' in x('#roE'), x('#roE'))
+    bild('route'); p.select_option('#wz', 'an'); klick('#rf .hb', 900); pruefe('Ankunftszeit wird übergeben', 'arriveBy' in A.log[-1], A.log[-1])
+    klick('#tausch'); pruefe('Start und Ziel getauscht', p.input_value('#von') == 'Schloss Heidelberg', p.input_value('#von'))
+    klick('#tabs [data-t=ab]', 400); e = x('#tafel'); pruefe('Abfahrten ohne Doppelte', e.count('Ittersbach') == 1 and 'S11 S11' not in e, e); pruefe('Fremder Text bleibt Text', '<b>x</b>' in e, e)
+    p.fill('#suche', 'Kronau'); p.wait_for_timeout(700); klick('#treffer button', 900); pruefe('Haltestelle gewechselt', x('#hname') == 'Kronau Ortsmitte', x('#hname')); bild('abfahrten')
+    klick('#tabs [data-t=st]', 200); klick('#st summary >> nth=0', 200); e = x('#st'); pruefe('Störungen gefiltert und bereinigt', 'Daxlanden' in e and 'Baden-Baden' not in e and 'alert' not in e, e)
+    p.fill('#nur', 's31'); p.wait_for_timeout(1200); pruefe('Linienfilter', '1 Fahrt der Linie S31' in x('#lage'), x('#lage'))
+    pruefe('Kein Querscrollen', p.evaluate('document.documentElement.scrollWidth-innerWidth') <= 0); pruefe('Keine Skriptfehler', not p.fehl, p.fehl); p.context.close()
+
+with sync_playwright() as pw:
+    b = pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'] if CHROME else [])
+    durchlauf(b, 'handy', 390, 800, False, True); durchlauf(b, 'rechner', 1280, 800, True, False)
+    print('ohne Netz'); A.netz['da'] = False; p = seite(b, 390, 800)
+    pruefe('Meldung statt leerer Seite', 'nicht erreichbar' in p.x('#lage') and 'nicht abrufbar' in p.x('#svE'), p.x('#lage')); pruefe('Keine Skriptfehler', not p.fehl, p.fehl); b.close()
+print(f'\n{len(fehler)} Fehler' if fehler else '\nAlles in Ordnung'); sys.exit(bool(fehler))
