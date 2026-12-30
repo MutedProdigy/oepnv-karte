@@ -25,7 +25,7 @@ $('#arten').addEventListener('click', (e) => {
   zaehlen();
   zeichnen();
   $(`[data-a=${a}]`).focus();
-  if (hw) wege(hw.h);
+  if (hw) wege(hw.h, true);
 });
 
 // Fehlt die gesuchte Linie im Ausschnitt, zoomt die Karte so weit heraus, wie noch alle Verkehrsmittel geladen werden
@@ -47,7 +47,12 @@ function nurSuchen() {
 
 function nurFehlt() {
   nurOffen = '';
-  sag(`Linie ${nur} fährt gerade nicht in diesem Ausschnitt`);
+  // Weit draußen sind Busse und Trams gar nicht geladen, da lässt sich nichts über sie sagen
+  sag(
+    stufe() < 11
+      ? `Linie ${nur} nicht gefunden. ${erstNaeher()} erscheinen beim Heranzoomen`
+      : `Linie ${nur} fährt gerade nicht in diesem Ausschnitt`,
+  );
 }
 
 $('#nur').addEventListener('input', (e) => {
@@ -123,15 +128,9 @@ const runde = () => {
   if (offen === 'ro' && VB.ro.I && !VB.ro.laedt && VB.ro.frage?.art === 'jetzt' && Date.now() - VB.ro.t > 11e4) {
     suche(true);
   }
-  if (trip) {
-    const id = wahl;
-    hol(T + 'v6/trip?tripId=' + enc(id) + '&language=de').then((j) => {
-      if (wahl === id) {
-        trip = j.legs[0];
-        fahrtZeigen();
-      }
-    }).catch(() => {});
-  }
+  if (wahl) fahrtHolen(wahl);
+  // Holt nach, was wegen einer Störung fehlt
+  haltLaden();
 };
 
 // Abgerufen wird jede Minute zur Sekunde 50. Alle Zeiten liegen auf vollen Minuten, und so ist jede Abfahrt der nächsten
@@ -151,6 +150,7 @@ setInterval(() => {
     zeichnen();
     folgeSchritt();
     restzeiten();
+    if (trip) fahrtZeigen();
   }
 }, 1000);
 

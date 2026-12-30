@@ -1,28 +1,42 @@
 // Einzelne Fahrt
+let fahrtLaedt = null;
+
 async function fahrt(id, hin) {
   wahl = id;
   trip = null;
   alleHalte = false;
   weg.clearLayers();
-  const b = $('#fahrt');
-  b.hidden = false;
-  b.innerHTML = '<p>Fahrt wird geladen</p>';
+  $('#fahrt').hidden = false;
+  inhalt('#fahrt', '<p>Fahrt wird geladen</p>');
   $('aside').scrollTop = 0;
   bald();
   // Linienwege merken sich, dass die Karte danach zur Übersicht zurück muss
   if (hw && hin) hw.fort = true;
   folge(true);
+  await fahrtHolen(id, hin);
+}
+
+// Lädt die Fahrt oder frischt sie auf. Nach einem Fehler versucht runde() es jede Minute wieder
+async function fahrtHolen(id, hin) {
+  if (fahrtLaedt === id) return;
+  fahrtLaedt = id;
   try {
     const j = await hol(T + 'v6/trip?tripId=' + enc(id) + '&language=de');
     if (wahl !== id) return;
+    const neu = !trip;
     trip = j.legs[0];
-    route(hin);
+    if (neu) route(hin);
     fahrtZeigen();
   } catch {
-    if (wahl === id) {
-      b.innerHTML =
-        '<div class="kp"><h2>Diese Fahrt ist gerade nicht abrufbar</h2><button class="kn" id="zu" type="button">Schließen</button></div>';
+    if (wahl === id && !trip) {
+      inhalt(
+        '#fahrt',
+        '<div class="kp"><h2>Diese Fahrt ist gerade nicht abrufbar</h2>' +
+          '<button class="kn" id="zu" type="button">Schließen</button></div><p>Neuer Versuch in einer Minute.</p>',
+      );
     }
+  } finally {
+    if (fahrtLaedt === id) fahrtLaedt = null;
   }
 }
 
@@ -81,6 +95,7 @@ function haltZeile(h, klasse) {
   return `<li class="${klasse}"><span>${uhr(soll(h))}</span><i></i><span>${name}${wo}</span><span>${spaet}</span></li>`;
 }
 
+// Läuft jede Sekunde, damit der nächste Halt stimmt: Abgerufen wird nur einmal je Minute.
 // Überschrift ist der Endhalt: trip.headsign ist nur das Fahrziel am ersten Halt und kann unterwegs wechseln
 function fahrtZeigen() {
   const n = Date.now(), H = stationen(), c = farbe(trip.routeColor, gruppe(trip.mode));
@@ -91,7 +106,7 @@ function fahrtZeigen() {
   const halteListe = H.slice(ab).map((h, k) => haltZeile(h, k + ab < vorbei ? 'weg' : k + ab === nx ? 'da' : ''));
   const meldungen = (trip.alerts || []).map((a) => `<p><b>${esc(a.headerText)}</b> ${esc(a.descriptionText)}</p>`);
   $('#fahrt').style.setProperty('--c', c);
-  $('#fahrt').innerHTML = [
+  const html = [
     `<div class="kp">${schild(nameVon(trip.mode, trip), c)}<h2>${esc(trip.tripTo?.name || trip.to.name)}</h2>`,
     '</div><div class="kk"><button class="kn" id="folgen" type="button">Folgen</button>',
     '<button class="kn" id="zu" type="button">Schließen</button></div>',
@@ -105,6 +120,7 @@ function fahrtZeigen() {
       : '',
     `<p><small>${esc(trip.agencyName || '')}</small></p>`,
   ].join('');
+  inhalt('#fahrt', html);
   folgenKnopf();
 }
 

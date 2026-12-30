@@ -9,7 +9,10 @@ const $ = (s) => document.querySelector(s),
 // Setzt den Inhalt nur, wenn er sich ändert. Sonst verlieren Knöpfe beim Auffrischen den Fokus und angefangene Klicks
 const inhalt = (q, html) => {
   const e = $(q);
-  if (e.zuletzt !== html) e.innerHTML = e.zuletzt = html;
+  if (e.zuletzt === html) return;
+  const fokus = e.contains(document.activeElement) && document.activeElement.id;
+  e.innerHTML = e.zuletzt = html;
+  if (fokus) document.getElementById(fokus)?.focus({ preventScroll: true });
 };
 
 // Merkt sich Einstellungen im Browser. Ohne Speicher (privater Modus) läuft die Seite trotzdem

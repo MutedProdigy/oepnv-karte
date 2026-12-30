@@ -103,13 +103,17 @@ function karteV(v, wo) {
     `<div class="v ${an ? 'an ' : ''}${aus ? 'aus' : ''}">`,
     `<button type="button" data-k="${esc(v.k)}" aria-expanded="${an}">`,
     `<span class="ze">${tagVor(v.a)}${zeiten}</span>`,
-    `<span class="m">${aus ? '<span class="ro">fällt aus</span>' : `<span data-r="${v.a}">${rest(v.a)}</span>`}</span>`,
+    `<span class="m">${aus ? '<span class="ro">fällt aus</span>' : restVerbindung(v, an)}</span>`,
     `<span class="li">${linien}<small>${angaben}</small></span>`,
     fusswege(v, wo),
     aus ? '' : umstiegWarnung(v),
     `</button>${an ? detail(v) : ''}</div>`,
   ].join('');
 }
+
+// Nur die gewählte Verbindung heißt nach der Abfahrt „unterwegs“, die anderen sind „weg“
+const restVerbindung = (v, an) =>
+  `<span data-r="${v.a}"${an ? ` data-b="${v.b}"` : ''}>${rest(v.a, an ? v.b : 0)}</span>`;
 
 function fusswege(v, wo) {
   const hin = v.L[0], zurueck = v.L.at(-1);
@@ -170,13 +174,17 @@ function ergebnis(wo) {
     E.innerHTML = x.laedt ? '<p class="leer">Verbindungen werden gesucht</p>' : '';
     return;
   }
-  const I = x.I.filter((v) => v.a > Date.now() - 12e4 || wo === 'ro');
+  const I = x.I.filter((v) => v.a > Date.now() - 12e4 || wo === 'ro' || rv?.wo === wo && rv.k === v.k);
   E.innerHTML = (x.fehler ? `<p class="leer">${esc(x.fehler)}</p>` : '') +
     (x.fuss ? `<p class="leer">Ganz zu Fuß: ${x.fuss} min</p>` : '') +
     (I.length
       ? I.map((v) => karteV(v, wo)).join('') +
         `<p class="leer"><button class="kn" type="button" data-mehr="1">Spätere Verbindungen</button></p>`
-      : '<p class="leer">Keine Verbindung gefunden. Andere Zeit oder Fernzüge zulassen.</p>');
+      : `<p class="leer">${
+        wo === 'ro'
+          ? 'Keine Verbindung gefunden. Andere Zeit oder Fernzüge zulassen.'
+          : 'Zurzeit keine Verbindung gefunden.'
+      }</p>`);
 }
 
 function routeKarte(v, fit) {
@@ -267,13 +275,56 @@ function uebernimm(wo, neu, mehr, fuss) {
   x.fuss = fuss || 0;
   x.t = Date.now();
   x.fehler = '';
-  if (rv?.wo === wo) {
-    const v = x.I.find((v) => v.tk === rv.tk);
-    if (v) {
-      rv = { ...v, wo };
-      if (!wahl) routeKarte(v);
-    } else routeWeg();
-  }
+  if (rv?.wo !== wo) return;
+  const v = x.I.find((v) => v.tk === rv.tk);
+  if (v) {
+    rv = { ...v, wo };
+    if (!wahl) routeKarte(v);
+  } else if (rv.b > Date.now()) {
+    // Der Dienst nennt nur künftige Abfahrten. Die gewählte Verbindung bleibt trotzdem bis zur Ankunft stehen
+    x.I.push(rv);
+    x.I.sort((a, b) => a.a - b.a);
+    unterwegsAuffrischen(wo);
+  } else routeWeg();
+}
+
+// Holt die Zeiten einer schon abgefahrenen Verbindung einzeln je Fahrt
+async function unterwegsAuffrischen(wo) {
+  const alt = rv, gleich = (h, o) => o.stopId ? h.stopId === o.stopId : h.name === o.name;
+  const V = await Promise.all(alt.V.map(async (l) => {
+    try {
+      const f = (await hol(T + 'v6/trip?tripId=' + enc(l.tripId) + '&language=de')).legs[0];
+      const H = [f.from, ...f.intermediateStops || [], f.to];
+      const i = H.findIndex((h) => gleich(h, l.from) && h.scheduledDeparture === l.scheduledStartTime);
+      const j = H.findIndex((h, k) => k > i && gleich(h, l.to));
+      if (i < 0 || j < 0) return l;
+      const [von, bis] = [H[i], H[j]];
+      return {
+        ...l,
+        from: von,
+        to: bis,
+        startTime: von.departure,
+        endTime: bis.arrival,
+        realTime: f.realTime,
+        cancelled: f.cancelled,
+      };
+    } catch {
+      return l;
+    }
+  }));
+  if (rv?.wo !== wo || rv.tk !== alt.tk) return;
+  const x = VB[wo], verschiebung = (feld, i) => Z(V.at(i)[feld]) - Z(alt.V.at(i)[feld]);
+  const v = {
+    ...alt,
+    V,
+    L: alt.L.map((l) => V[alt.V.indexOf(l)] || l),
+    a: alt.a + verschiebung('startTime', 0),
+    b: alt.b + verschiebung('endTime', -1),
+  };
+  rv = v;
+  x.I = x.I?.map((o) => o.tk === v.tk ? v : o);
+  ergebnis(wo);
+  if (!wahl) routeKarte(v);
 }
 
 // Meine Strecken

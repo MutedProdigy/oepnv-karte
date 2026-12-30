@@ -16,7 +16,7 @@ const HEIM = [49.2, 8.6];
 const heim = () =>
   karte.fitBounds([[48.95, 8.34], [49.5, 8.74]], {
     animate: false,
-    paddingTopLeft: [0, matchMedia('(max-width:859px)').matches ? 66 : 0],
+    paddingTopLeft: [0, matchMedia('(max-width:859px),(max-height:500px)').matches ? 66 : 0],
   });
 
 heim();

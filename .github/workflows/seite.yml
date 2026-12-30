@@ -32,6 +32,9 @@ jobs:
       - name: Behobene Fehler prüfen
         if: ${{ !cancelled() }}
         run: python3 tests/test_fehler.py
+      - name: Behobene Fehler prüfen, zweite Durchsicht
+        if: ${{ !cancelled() }}
+        run: python3 tests/test_fehler2.py
       - name: Deutschland prüfen
         if: ${{ !cancelled() }}
         run: python3 tests/test_deutschland.py

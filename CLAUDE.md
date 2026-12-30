@@ -15,7 +15,7 @@ Autoverkehr ist ausdrücklich nicht gewünscht. Sprache von Oberfläche und Code
 - `vendor/`: Leaflet 1.9.4 und Schrift Istok Web, beides wird eingebettet
 - `dist/index.html`: Ergebnis, nicht von Hand ändern, aber mit einchecken. `dist/webseite.zip` ist dasselbe als ZIP
 - `.github/workflows/seite.yml`: baut und testet bei jedem Push. Nur wenn alles durchläuft, wird `main` auf GitHub Pages veröffentlicht. Passt `dist/index.html` nicht zu `src/`, bricht der Ablauf ab
-- `tests/`: `attrappe.py` baut die Antworten der Dienste nach, `test_seite.py` bedient die Seite, `test_fehler.py` prüft die am 30.12.2026 behobenen Fehler einzeln (mit einer älteren `index.html` als Argument auch zur Gegenprobe), `test_deutschland.py` Zoomstufen, Suche und Großbahnhöfe, `test_fahrzeuge.py` Bewegung, Pfeile und Takt. `werkzeug.py` ist das gemeinsame Gerüst
+- `tests/`: `attrappe.py` baut die Antworten der Dienste nach, `test_seite.py` bedient die Seite, `test_fehler.py` prüft die am 30.12.2026 behobenen Fehler einzeln (mit einer älteren `index.html` als Argument auch zur Gegenprobe), `test_fehler2.py` ebenso die 17 der zweiten Durchsicht, `test_deutschland.py` Zoomstufen, Suche und Großbahnhöfe, `test_fahrzeuge.py` Bewegung, Pfeile und Takt. `werkzeug.py` ist das gemeinsame Gerüst
 
 ## Befehle
 
@@ -24,7 +24,8 @@ python3 build.py                                   # braucht nur Python
 deno fmt                                           # Skript und Stil umbrechen, Regeln in deno.json
 python3 -m venv .venv && .venv/bin/pip install playwright   # einmalig
 .venv/bin/python tests/test_seite.py               # nach dem Bauen
-.venv/bin/python tests/test_fehler.py              # ebenso, alle vier können gleichzeitig laufen
+.venv/bin/python tests/test_fehler.py              # ebenso, alle fünf können gleichzeitig laufen
+.venv/bin/python tests/test_fehler2.py
 .venv/bin/python tests/test_deutschland.py
 .venv/bin/python tests/test_fahrzeuge.py
 python3 -m http.server -d dist 8000                # http://localhost:8000, dort geht auch der Standort
@@ -76,6 +77,8 @@ Quelle: https://transitous.org/api/. Vor Änderungen am Abrufverhalten dort nach
 - Positionen sind aus Fahrplan und Verspätung berechnet, kein GPS. `ort()` interpoliert auf der Linie
 - `map/trips` liefert Abfahrten nur bis zur vorletzten vollen Minute vor `endTime`, und alle Zeiten liegen auf vollen Minuten. Deshalb ruft `takt()` immer zur Sekunde 50 ab. Mit freiem Minutentakt standen nach jeder vollen Minute über 90 % der Fahrzeuge bis zum nächsten Abruf still (gemessen 30.12.2026)
 - Richtungspfeil ab Zoom 11,5: ausgefüllt in Fahrt, Umriss im Stehen, keiner am Fahrtende. Damit die nächste Richtung bekannt ist, reicht der Zeitraum ab Zoom 11 eine Minute weiter
+- Kurze Abschnitte dauern im Fahrplan 0 min. `verteile()` gibt ihnen einen Anteil bis zur nächsten Ankunft, `ordne()` bringt sie vorher in Fahrtrichtung. Sonst springen Fahrzeuge oder stehen einen Halt zu weit vorn
+- Doppelte Fahrten erkennt `bauen()` an den Koordinaten der Halte. Die sind bei jeder `precision` exakt, die Linien nicht
 - Steht ein Fahrzeug länger als etwa 3 Minuten, lässt der Dienst es weg (9 von 1.650 Fahrten). Es erscheint kurz vor der Abfahrt wieder
 - `displayName` enthält teils Zugnummern oder Zusätze (`RE73 (15995)`, `RNV 5`), `linie()` räumt das auf. Fahrziele beginnen teils mit der Liniennummer, siehe `ziel()`
 - Dieselbe Fahrt kommt manchmal aus zwei Quellen oder steht an zwei benachbarten Steigen. `bauen()` und `tafel()` entfernen das
@@ -99,6 +102,10 @@ Quelle: https://transitous.org/api/. Vor Änderungen am Abrufverhalten dort nach
 - Restzeiten stehen in `data-r` und laufen über `restzeiten()` jede Sekunde weiter. Nie nur beim Laden ausrechnen
 - Auffrischen und „Spätere Verbindungen“ unter „Route“ beziehen sich auf `VB.ro.frage`, die abgeschickte Suche, nicht auf das Formular
 - Ein Fehlabruf darf brauchbare Angaben nicht löschen, sondern nur einen Hinweis ergänzen
+- Die gewählte Verbindung bleibt nach der Abfahrt bis zur Ankunft stehen, obwohl `/plan` sie nicht mehr nennt. Ihre Zeiten kommen dann aus `/trip` (`unterwegsAuffrischen()`)
+- Das Fahrtfenster rechnet jede Sekunde neu (`fahrtZeigen()`), schreibt aber nur bei Änderungen
+- Tippen auf die Karte: Das Schild eines Fahrzeugs geht vor, sonst gewinnt, was näher am Finger liegt
+- Nach Fehlern nie sofort erneut abfragen. Beim Folgen löst jede Sekunde eine Kartenbewegung aus (`haltPause`)
 - Folgen: Beim Antippen eines Fahrzeugs bleibt die Karte auf ihm, `folgeSchritt()` schiebt sie jede Sekunde nach. Ziehen beendet es, Zoomen nicht (`touchZoom` und Verwandte stehen dann auf `center`). `ladeBereich()` lädt mit, wo das Fahrzeug in 70 s ist. Gemessen bei einem ICE mit 200 km/h: ein Abruf pro Minute, höchstens 9 px neben der Mitte
 - Während des Folgens gibt es jede Sekunde ein `moveend`. Was daran hängt, muss billig sein und darf Knöpfe nicht neu erzeugen (`inhalt()`)
 - Kartensprünge immer über `springe()`: Leaflet verwirft sie sonst, solange eine Zoom-Animation läuft
@@ -131,7 +138,7 @@ Zum Nachstellen: `map/trips`, `stoptimes` und `plan` liefern auch für künftige
 ## Entscheidungen (30.12.2026)
 
 - Online seit 30.12.2026: https://mutedprodigy.github.io/oepnv-karte/, Quellcode https://github.com/MutedProdigy/oepnv-karte (GitHub Pages, jeder Push auf `main` veröffentlicht). Kontakt auf der Seite sind die GitHub-Issues, keine E-Mail-Adresse
-- Handy (bis 859 px) ohne Kopfbalken: Die Karte beginnt oben, Fahrtenzahl, Verspätungen und Fehlermeldung stehen als Zeile darunter. Am Rechner bleibt der Balken. Texte nur für eine der beiden Ansichten tragen `.lang` (Rechner) oder `.kurz` (Handy)
+- Handy (bis 859 px) ohne Kopfbalken: Die Karte beginnt oben, Fahrtenzahl, Verspätungen und Fehlermeldung stehen als Zeile darunter. Am Rechner bleibt der Balken. Quer (niedriger als 500 px) stehen Liste und Karte nebeneinander. Texte nur für eine der beiden Ansichten tragen `.lang` (Rechner) oder `.kurz` (Handy)
 - Commits in diesem Repository laufen über die anonyme GitHub-Adresse (`git config user.email`, nur hier eingestellt)
 
 ## Regeln

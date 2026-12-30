@@ -33,6 +33,8 @@ function wegeZu(zurueck) {
   if (zurueck && stehtNoch(x)) springe(() => karte.setView(...x.blick));
 }
 
+const grob = (h) => h?.lat ? `${h.lat.toFixed(1)},${h.lon.toFixed(1)}` : '';
+
 // Alle Abfahrten eines Werktags, gebündelt: je Linie eine Liste ihrer Varianten (Linie und Endpunkte), die längste
 // zuerst
 async function linienAb(h) {
@@ -72,6 +74,8 @@ async function linienAb(h) {
         g,
         a,
         b,
+        oa: grob(A),
+        ob: grob(B),
         c: farbe(e.routeColor, g),
         o: [e.place.lat, e.place.lon],
         w: A?.lat && B?.lat ? km([A.lat, A.lon], [B.lat, B.lon]) : 0,
@@ -121,8 +125,9 @@ for (const e of ['pointerdown', 'wheel', 'keydown']) {
 
 // Lädt den Weg einer Variante: p Punkte, H Halte. Kurze Aussetzer werden einmal wiederholt, aber nicht bei vielen Pannen
 async function wegHolen(w, konto) {
-  const k = [w.n, w.a, w.b].join('|');
-  const da = wegDa.get(k) || w.beide && wegDa.get([w.n, w.b, w.a].join('|'));
+  // Mit Ort: Eine Linie 1 vom „Hauptbahnhof“ zum „Klinikum“ gibt es in mehreren Städten
+  const k = [w.n, w.a, w.oa, w.b, w.ob].join('|');
+  const da = wegDa.get(k) || w.beide && wegDa.get([w.n, w.b, w.ob, w.a, w.oa].join('|'));
   if (da) return da;
   const u = T + 'v6/trip?tripId=' + enc(w.id) + '&language=de';
   const j = await hol(u).catch((e) => {
@@ -153,11 +158,24 @@ function abHier(w, d) {
   return { p: d.p.slice(stelle), H: d.H.slice(j) };
 }
 
-async function wege(h) {
-  if (wahl) zu();
-  const vorher = hand, fehlt = new Set(), konto = { pannen: 0 };
-  const x = hw = { h, W: [], T: null, blick: stehtNoch(hw) ? hw.blick : [karte.getCenter(), karte.getZoom()] };
-  weg.clearLayers();
+// bleib: nur die Verkehrsmittel haben sich geändert, Ausschnitt und geöffnete Fahrt bleiben
+async function wege(h, bleib) {
+  const alt = hw, vorher = hand, fehlt = new Set(), konto = { pannen: 0 };
+  // Ausschnitt, zu dem es beim Ausblenden zurückgeht
+  const blick = alt && (bleib || alt.fort || stehtNoch(alt)) ? alt.blick : [karte.getCenter(), karte.getZoom()];
+  if (wahl && !bleib) {
+    // Erst die alten Linienwege verwerfen, sonst springt die Karte beim Schließen der Fahrt zu ihnen zurück
+    hw = null;
+    zu();
+  }
+  const x = hw = { h, W: [], T: null, blick, ...(bleib ? { T: alt.T, nach: alt.nach, fort: alt.fort } : {}) };
+  // Ohne Linienwege soll wenigstens die Haltestelle zu sehen sein
+  const zeigHalt = () => {
+    if (!bleib && !wahl && hand === vorher && !karte.getBounds().contains(h.p)) {
+      springe(() => karte.setView(h.p, Math.max(13, karte.getZoom())));
+    }
+  };
+  if (!wahl) weg.clearLayers();
   $('#lw').setAttribute('aria-pressed', true);
   bald();
   sag('Linienwege werden geladen', 3e4);
@@ -168,6 +186,7 @@ async function wege(h) {
     if (hw === x) {
       wegeZu();
       sag('Linienwege sind gerade nicht abrufbar.');
+      zeigHalt();
     }
     return;
   }
@@ -209,6 +228,7 @@ async function wege(h) {
         ? `Hier fahren nur ausgeblendete Verkehrsmittel: ${[...new Set(K.flat().map((v) => ART[v.g][0]))].join(', ')}`
         : 'Hier fährt nichts.',
     );
+    zeigHalt();
     return;
   }
   const n = new Set(x.W.map((w) => w.n)).size;
@@ -221,7 +241,7 @@ async function wege(h) {
   if (wahl) hw.fort = true;
   else {
     wegeMalen();
-    if (hand === vorher) wegePassen(x);
+    if (!bleib && hand === vorher) wegePassen(x);
   }
 }
 

@@ -22,7 +22,7 @@ let rL = 0;
 async function suche(still, mehr) {
   const x = VB.ro, frisch = !still && !mehr;
   if (!frisch && !x.frage) return;
-  const nr = ++rL;
+  const nr = ++rL, offeneFahrt = wahl;
   if (frisch) {
     zuL();
     if (!rVon || !rNach) {
@@ -72,7 +72,8 @@ async function suche(still, mehr) {
     x.laedt = false;
     uebernimm('ro', e.I, !!mehr, mehr ? x.fuss : e.fuss);
     ergebnis('ro');
-    if (frisch && offen === 'ro') {
+    // Wer inzwischen ein Fahrzeug geöffnet hat, behält es. Das Ergebnis steht dann nur in der Liste
+    if (frisch && offen === 'ro' && (!wahl || wahl === offeneFahrt)) {
       const k = x.I.find((v) => !ausfall(v));
       if (k) waehle('ro', k.k);
       $('#roE').scrollIntoView({ block: 'start' });
@@ -136,11 +137,18 @@ const zeigL = (f, A, q = '') => {
   ).join('');
 };
 
+// Die letzten fünf Ziele stehen beim nächsten Mal zur Auswahl
+function merkeZiel(o) {
+  if (o.ich) return;
+  ziele = [{ name: o.name, p: o.p, id: o.id }, ...ziele.filter((z) => z.name !== o.name)].slice(0, 5);
+  mem.set('ziele', ziele);
+}
+
 const schnell = (f) =>
   [
     ...(f === 'von' ? [ICH] : []),
     ...ziele,
-    ...favs.filter((x) => !ziele.some((z) => z.name === x.name)),
+    ...favs.map((x) => ({ id: x.id, name: voll(x), p: x.p })).filter((x) => !ziele.some((z) => z.name === x.name)),
     ...(f === 'nach' ? [ICH] : []),
   ].slice(0, 7);
 
@@ -176,10 +184,7 @@ for (const f of ['von', 'nach']) {
     if (f === 'von') rVon = o;
     else {
       rNach = o;
-      if (!o.ich) {
-        ziele = [{ name: o.name, p: o.p, id: o.id }, ...ziele.filter((z) => z.name !== o.name)].slice(0, 5);
-        mem.set('ziele', ziele);
-      }
+      merkeZiel(o);
     }
     formular();
     zuL();
@@ -211,7 +216,10 @@ $('#rf').addEventListener('submit', async (e) => {
       return;
     }
     if (f === 'von') rVon = A[0];
-    else rNach = A[0];
+    else {
+      rNach = A[0];
+      merkeZiel(rNach);
+    }
   }
   formular();
   suche();
@@ -245,5 +253,5 @@ $('#wz').addEventListener('change', (e) => {
 
 $('#hin').addEventListener('click', () => {
   rVon = ICH;
-  setzNach({ name: hier.name, p: hier.p, id: hier.id });
+  setzNach({ name: voll(hier), p: hier.p, id: hier.id });
 });

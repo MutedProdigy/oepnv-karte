@@ -88,7 +88,8 @@ async function fahrzeuge() {
 }
 
 // Macht aus den Wegstücken der Antwort eine Liste von Fahrten: id, n Linie, g Verkehrsmittel, c Farbe, rt mit Echtzeit,
-// S Wegstücke mit a/b Abfahrt/Ankunft, sa/sb nach Plan, p Punkte, w Weg in km bis zu jedem Punkt
+// S Wegstücke mit a/b Abfahrt/Ankunft, sa Abfahrt nach Plan, va/vb Verspätung dabei in min, von/bis Halte, A/B deren
+// Orte, p Punkte, w Weg in km bis zu jedem Punkt
 function bauen(j, pr) {
   const M = new Map();
   for (const s of j) {
@@ -103,33 +104,74 @@ function bauen(j, pr) {
     if (!p.length) p.push([s.from.lat, s.from.lon], [s.to.lat, s.to.lon]);
     const w = [0];
     for (let i = 1; i < p.length; i++) w.push(w[i - 1] + km(p[i], p[i - 1]));
+    const a = Date.parse(s.departure), b = Date.parse(s.arrival), sa = Date.parse(s.scheduledDeparture);
+    const halt = (h) => h.stopId || h.lat + ',' + h.lon, von = halt(s.from), bis = halt(s.to);
+    // Mit Linienwegen kommen manche Stücke aus zwei Abrufen
+    if (v.S.some((x) => x.a === a && x.b === b && x.von === von && x.bis === bis)) continue;
     v.S.push({
-      a: Date.parse(s.departure),
-      b: Date.parse(s.arrival),
-      sa: Date.parse(s.scheduledDeparture),
-      sb: Date.parse(s.scheduledArrival),
+      a,
+      b,
+      sa,
+      va: min(a, sa),
+      vb: min(b, Date.parse(s.scheduledArrival)),
+      von,
+      bis,
+      A: [s.from.lat, s.from.lon],
+      B: [s.to.lat, s.to.lon],
       p,
       w,
       nach: s.to.name,
     });
   }
   const V = [...M.values()];
-  V.forEach((v) => v.S.sort((a, b) => a.a - b.a));
-  // dieselbe Fahrt kommt manchmal aus zwei Quellen: gleiche Linie, gleiche Sollzeit, gleicher Ort
-  const N = {}, spiel = pr < 4 ? 1.6 * 111 / 10 ** pr : 0; // gerundete Punkte liegen weiter auseinander
-  const n = Date.now();
+  V.forEach((v) => verteile(ordne(v.S)));
+  // dieselbe Fahrt kommt manchmal aus zwei Quellen: gleiche Linie, gleiche Sollzeit, gleiche Halte. Verglichen werden die
+  // Orte der Halte, nicht die gerundeten Linien, sonst verschwinden Bahnen der Gegenrichtung
+  const N = {}, n = Date.now();
   return V.filter((v) => imLand(ort(v, n).p)).sort((a, b) => b.rt - a.rt).filter((v) => {
     const s = v.S[0], L = N[v.g + v.n] ||= [];
     if (
-      L.some((o) =>
-        o.S.some((x) => x.sa === s.sa && km(x.p[0], s.p[0]) < .12 + spiel && km(x.p.at(-1), s.p.at(-1)) < .15 + spiel)
-      )
+      L.some((o) => o.S.some((x) => x.sa === s.sa && km(x.A, s.A) < .12 && km(x.B, s.B) < .15))
     ) {
       return false;
     }
     L.push(v);
     return true;
   });
+}
+
+// Ordnet Wegstücke in Fahrtrichtung. Bei gleicher Abfahrtsminute zählt, welches an das vorige anschließt
+function ordne(S) {
+  S.sort((x, y) => x.a - y.a || x.b - y.b);
+  for (let i = 0; i < S.length - 1; i++) {
+    const gleich = S.slice(i).filter((x) => x.a === S[i].a);
+    if (gleich.length < 2) continue;
+    const n = i && gleich.find((x) => x.von === S[i - 1].bis) ||
+      gleich.find((x) => !gleich.some((y) => y !== x && y.bis === x.von)) || S[i];
+    S.splice(S.indexOf(n), 1);
+    S.splice(i, 0, n);
+  }
+  return S;
+}
+
+// Der Fahrplan kennt nur ganze Minuten, kurze Abschnitte dauern darin 0 min. Sie teilen sich die Zeit bis zur nächsten
+// Ankunft nach ihrer Länge, höchstens eine Minute. Sonst springt das Fahrzeug
+function verteile(S) {
+  for (let i = 0; i < S.length; i++) {
+    if (S[i].b > S[i].a) continue;
+    let j = i;
+    while (S[j].b <= S[j].a && S[j + 1]?.a === S[i].a) j++;
+    const G = S.slice(i, j + 1), start = S[i].a, ende = G.at(-1).b > start ? G.at(-1).b : start + 6e4;
+    const lang = G.reduce((s, x) => s + x.w.at(-1) + .01, 0);
+    let t = start;
+    for (const x of G) {
+      x.a = t;
+      x.b = t += (ende - start) * (x.w.at(-1) + .01) / lang;
+    }
+    G.at(-1).b = ende;
+    i = j;
+  }
+  return S;
 }
 
 // Wo die Fahrt v zur Zeit t ist: p Punkt, r Richtung (null, wenn unbekannt), h steht gerade, v Verspätung in min,
@@ -140,7 +182,7 @@ function ort(v, t) {
     s = x;
     if (t <= x.b) break;
   }
-  const q = s.b > s.a ? Math.min(1, Math.max(0, (t - s.a) / (s.b - s.a))) : 1, d = q * s.w.at(-1);
+  const q = Math.min(1, Math.max(0, (t - s.a) / (s.b - s.a))), d = q * s.w.at(-1);
   let i = 1;
   while (i < s.w.length - 1 && s.w[i] < d) i++;
   const A = s.p[i - 1], B = s.p[i] || A, l = (s.w[i] ?? 0) - s.w[i - 1], f = l > 0 ? (d - s.w[i - 1]) / l : 0;
@@ -152,7 +194,7 @@ function ort(v, t) {
     p: [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f],
     r: voraus ? richtung(steht ? start : A, voraus) : null,
     h: steht,
-    v: Math.max(0, min(t < s.a ? s.a : s.b, t < s.a ? s.sa : s.sb)),
+    v: Math.max(0, t < s.a ? s.va : s.vb),
     nach: s.nach,
   };
 }
@@ -239,6 +281,7 @@ function zeichnen() {
       K.some((k) => Math.abs(k.x - x.x) < (k.w + w) / 2 && Math.abs(k.y - x.y) < (k.h + h) / 2)
     ) gross = false;
     if (gross) K.push(x);
+    x.punkt = !gross;
     (gross ? schilder : punkte).push(x);
   }
   for (const x of punkte.reverse()) {
@@ -337,6 +380,9 @@ const bald = () => {
   }
 };
 
+// Was auf der jetzigen Stufe noch fehlt
+const erstNaeher = () => stufe() === 6 ? 'Regionalzüge, Bahnen und Busse' : 'Busse, Trams und U-Bahnen';
+
 let letzteStufe = 11;
 
 karte.on('move resize', bald).on('zoomanim', () => cv.style.opacity = 0).on('zoomend', () => {
@@ -344,7 +390,7 @@ karte.on('move resize', bald).on('zoomanim', () => cv.style.opacity = 0).on('zoo
   bald();
   const neu = stufe();
   if (neu < letzteStufe && !hw) {
-    sag(`${neu === 6 ? 'Regionalzüge, Bahnen und Busse' : 'Busse, Trams und U-Bahnen'} erscheinen beim Heranzoomen`);
+    sag(`${erstNaeher()} erscheinen beim Heranzoomen`);
   }
   letzteStufe = neu;
 });
@@ -376,9 +422,11 @@ const nah = (L, q, r) =>
   }, null)?.x;
 
 karte.on('click', (e) => {
-  const q = e.containerPoint, f = nah([...P].reverse(), q, 22);
-  if (f) return fahrt(f.v.id);
-  const h = karte.getZoom() >= 13.5 && nah(halte, q, 22);
+  const q = e.containerPoint, f = nah([...P].reverse(), q, 22), h = karte.getZoom() >= 13.5 && nah(halte, q, 22);
+  // Wer auf das Schild tippt, meint das Fahrzeug. Sonst gewinnt, was näher am Finger liegt
+  const abstand = (x) => Math.hypot(x.x - q.x, x.y - q.y);
+  const schild = f && !f.punkt && Math.abs(f.x - q.x) <= f.w / 2 && Math.abs(f.y - q.y) <= f.h / 2;
+  if (f && (!h || schild || abstand(f) <= abstand(h))) return fahrt(f.v.id);
   if (h) {
     setze(h);
     tab('ab');
@@ -412,10 +460,11 @@ const stops = async (s, w, n, o) => {
 };
 
 // Lädt etwas mehr als sichtbar und erst dann neu, wenn der Ausschnitt den geladenen Bereich verlässt
-let hB = null;
+// Nach einem Fehler ist eine halbe Minute Pause: Beim Folgen käme sonst jede Sekunde ein neuer Versuch
+let hB = null, haltPause = 0;
 
 async function haltLaden() {
-  if (karte.getZoom() < 13.5 || hB?.contains(karte.getBounds())) return;
+  if (karte.getZoom() < 13.5 || hB?.contains(karte.getBounds()) || Date.now() < haltPause) return;
   const b = hB = ladeBereich(.3);
   try {
     const L = await stops(b.getSouth(), b.getWest(), b.getNorth(), b.getEast());
@@ -424,6 +473,9 @@ async function haltLaden() {
       bald();
     }
   } catch {
-    if (hB === b) hB = null;
+    if (hB === b) {
+      hB = null;
+      haltPause = Date.now() + 3e4;
+    }
   }
 }
