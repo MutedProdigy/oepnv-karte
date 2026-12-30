@@ -90,14 +90,18 @@ function abfahrt(a) {
   const statt = bahn && a.alt && a.gl !== a.alt ? ` statt ${esc(a.alt)}` : '';
   const angaben = a.aus ? ['<span class="ro">Fällt aus</span>'] : [
     a.gl ? `${bahn ? 'Gleis' : 'Steig'} ${esc(a.gl)}${statt}` : '',
-    a.rt ? (d >= 1 ? '' : '<span class="ok">pünktlich</span>') : 'nach Fahrplan',
+    zuFrueh(d)
+      ? '<span class="ro">früher als geplant</span>'
+      : a.rt
+      ? (d >= 1 ? '' : '<span class="ok">pünktlich</span>')
+      : 'nach Fahrplan',
   ];
   return [
     `<button type="button" data-t="${esc(a.id)}" class="${a.aus ? 'aus' : ''}">`,
     `<span>${schild(a.nm.join('/'), a.c)}</span>`,
     `<span><span class="z">${esc(a.ziel)}</span><small>${angaben.filter(Boolean).join(', ')}</small></span>`,
     `<span class="m"><span data-r="${a.t}">${restTafel(a.t)}</span>`,
-    `<small>${uhr(a.s)} ${a.rt && !a.aus ? plus(d) : ''}</small></span></button>`,
+    `<small>${uhr(a.s)} ${(a.rt || zuFrueh(d)) && !a.aus ? plus(d) : ''}</small></span></button>`,
   ].join('');
 }
 
@@ -193,7 +197,7 @@ $('#suche').addEventListener('input', (e) => {
     try {
       const g = await hol(`${T}v1/geocode?text=${enc(q)}&type=STOP&language=de&${umgebung()}&numResults=20`);
       if ($('#suche').value.trim() !== q) return;
-      const L = g.filter((x) => (x.modes || []).some(gruppe) && karte.options.maxBounds.contains([x.lat, x.lon]))
+      const L = g.filter((x) => (x.modes || []).some(gruppe) && imLand([x.lat, x.lon]))
         .map((x) => ({
           id: x.id,
           name: x.name,

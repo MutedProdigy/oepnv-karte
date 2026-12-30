@@ -64,8 +64,9 @@ function fahrtStand(H, nx) {
   if (nx < 0) return 'Fahrt ist beendet';
   if (nx === 0) return `Fährt um ${uhr(zeit(H[0]))} Uhr ab`;
   const name = esc(H[nx].name);
-  if (!trip.realTime) return `Nach Fahrplan, ohne Echtzeitdaten. Nächster Halt ${name}`;
   const d = min(zeit(H[nx]), soll(H[nx]));
+  if (zuFrueh(d)) return `<span class="ro">${-d} min früher als geplant</span>, nächster Halt ${name}`;
+  if (!trip.realTime) return `Nach Fahrplan, ohne Echtzeitdaten. Nächster Halt ${name}`;
   return `${d >= 1 ? plus(d) + ' min' : '<span class="ok">Pünktlich</span>'}, nächster Halt ${name}`;
 }
 
@@ -74,7 +75,7 @@ function haltZeile(h, klasse) {
   const name = h.cancelled ? `<s>${esc(h.name)}</s> <span class="ro">Halt entfällt</span>` : esc(h.name);
   const statt = h.scheduledTrack && h.track && h.track !== h.scheduledTrack ? ` statt ${esc(h.scheduledTrack)}` : '';
   const wo = gl && (g === 'bahn' || g === 'fern') ? ` <small>Gleis ${esc(gl)}${statt}</small>` : '';
-  const spaet = trip.realTime ? plus(min(zeit(h), soll(h))) : '';
+  const d = min(zeit(h), soll(h)), spaet = trip.realTime || zuFrueh(d) ? plus(d) : '';
   return `<li class="${klasse}"><span>${uhr(soll(h))}</span><i></i><span>${name}${wo}</span><span>${spaet}</span></li>`;
 }
 

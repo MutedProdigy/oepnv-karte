@@ -48,18 +48,16 @@ const genau = () => {
 const umHalt = () => hw && stufe() < 11,
   artLaden = () => stufe() + (umHalt() ? ' ' + hw.h.id : '');
 
-const rechteck = (b) => {
-  const m = karte.options.maxBounds;
-  return [
-    Math.max(b.getSouth(), m.getSouth()),
-    Math.max(b.getWest(), m.getWest()),
-    Math.min(b.getNorth(), m.getNorth()),
-    Math.min(b.getEast(), m.getEast()),
-  ];
-};
+const rechteck = (b) => [
+  Math.max(b.getSouth(), LAND.getSouth()),
+  Math.max(b.getWest(), LAND.getWest()),
+  Math.min(b.getNorth(), LAND.getNorth()),
+  Math.min(b.getEast(), LAND.getEast()),
+];
 
 async function fahrzeuge() {
   const k = rechteck(karte.getBounds().pad(.12)), t = Date.now(), pr = genau();
+  if (k[0] >= k[2] || k[1] >= k[3]) return;
   const zeit = (d) => new Date(t + d).toISOString();
   const teil = (k, z) =>
     hol([
@@ -115,7 +113,8 @@ function bauen(j, pr) {
   V.forEach((v) => v.S.sort((a, b) => a.a - b.a));
   // dieselbe Fahrt kommt manchmal aus zwei Quellen: gleiche Linie, gleiche Sollzeit, gleicher Ort
   const N = {}, spiel = pr < 4 ? 1.6 * 111 / 10 ** pr : 0; // gerundete Punkte liegen weiter auseinander
-  return V.sort((a, b) => b.rt - a.rt).filter((v) => {
+  const n = Date.now();
+  return V.filter((v) => imLand(ort(v, n).p)).sort((a, b) => b.rt - a.rt).filter((v) => {
     const s = v.S[0], L = N[v.g + v.n] ||= [];
     if (
       L.some((o) =>
@@ -380,7 +379,7 @@ const stops = async (s, w, n, o) => {
       `${T}v6/map/stops?zoom=15&min=${s.toFixed(4)},${w.toFixed(4)}&max=${n.toFixed(4)},${o.toFixed(4)}`,
     )
   ) {
-    if (!(h.modes || []).some(gruppe)) continue;
+    if (!(h.modes || []).some(gruppe) || !imLand([h.lat, h.lon])) continue;
     const x = { id: h.parentId || h.stopId, name: h.name, p: [h.lat, h.lon] },
       i = L.findIndex((m) => m.name === x.name && km(m.p, x.p) < .5);
     if (i < 0) L.push(x);

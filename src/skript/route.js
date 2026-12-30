@@ -111,7 +111,7 @@ const vorQ = {},
 
 const findeOrte = async (q) => {
   const g = await hol(`${T}v1/geocode?text=${enc(q)}&language=de&${umgebung()}&numResults=15`),
-    A = g.filter((x) => x.type !== 'STOP' || (x.modes || []).some(gruppe)).map((x) => {
+    A = g.filter((x) => (x.type !== 'STOP' || (x.modes || []).some(gruppe)) && grenznah([x.lat, x.lon])).map((x) => {
       const a = (x.areas || []).find((a) => a.default)?.name || '',
         b = x.type === 'STOP'
           ? ((x.modes || []).some((m) => gruppe(m) === 'bahn' || gruppe(m) === 'fern') ? 'Bahnhof' : 'Haltestelle')

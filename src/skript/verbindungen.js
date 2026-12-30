@@ -46,7 +46,10 @@ async function plane(von, nach, o = {}) {
 }
 
 const Z = Date.parse,
-  dt = (ist, plan) => `${uhr(Z(plan))}${Z(ist) - Z(plan) >= 6e4 ? ` ${plus(min(Z(ist), Z(plan)))}` : ''}`;
+  dt = (ist, plan) => {
+    const d = min(Z(ist), Z(plan));
+    return uhr(Z(plan)) + (Z(ist) - Z(plan) >= 6e4 || zuFrueh(d) ? ' ' + plus(d) : '');
+  };
 
 const gleis = (h, g) => {
   const t = h.track || h.scheduledTrack;

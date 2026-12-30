@@ -26,6 +26,36 @@ L.tileLayer(
   { maxZoom: 18, attribution: '© <a href="https://basemap.de">basemap.de</a> / BKG' },
 ).addTo(karte);
 
+// Fahrzeuge und Haltestellen außerhalb Deutschlands werden ausgeblendet. Die Kanten der Grenze sind nach Zehntelgrad
+// Breite sortiert, damit je Punkt nur wenige zu prüfen sind
+const KANTEN = {};
+
+for (const r of GRENZE) {
+  for (let i = 1; i < r.length; i++) {
+    const a = r[i - 1], b = r[i];
+    for (let k = Math.floor(Math.min(a[0], b[0]) * 10); k <= Math.floor(Math.max(a[0], b[0]) * 10); k++) {
+      (KANTEN[k] ||= []).push([a, b]);
+    }
+  }
+}
+
+function imLand([y, x]) {
+  let innen = false;
+  for (const [[y1, x1], [y2, x2]] of KANTEN[Math.floor(y * 10)] || []) {
+    if (y1 > y !== y2 > y && x < (x2 - x1) * (y - y1) / (y2 - y1) + x1) innen = !innen;
+  }
+  return innen;
+}
+
+const LAND = L.latLngBounds(GRENZE.flat());
+
+// Als Start oder Ziel einer Route bleiben Orte bis etwa 10 km hinter der Grenze möglich (Salzburg, Basel, Straßburg)
+const grenznah = (p) =>
+  imLand(p) ||
+  [[1, 0], [0, 1], [-1, 0], [0, -1], [.7, .7], [.7, -.7], [-.7, .7], [-.7, -.7]].some(([a, b]) =>
+    imLand([p[0] + a * .09, p[1] + b * .14])
+  );
+
 // Leaflet verwirft Kartensprünge, solange eine Zoom-Animation läuft. springe() wartet dann bis zu deren Ende
 let zoomt = false;
 

@@ -3,7 +3,7 @@
 Ausführen:  python3 build.py && .venv/bin/python tests/test_deutschland.py
 """
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from urllib.parse import parse_qs, urlparse
 import attrappe as A
 from werkzeug import Lauf
@@ -62,6 +62,34 @@ def _(auf):
 def _(auf):
     stufe = lambda p: p.evaluate("Math.max(...[...document.querySelectorAll('.leaflet-tile-container')].filter(c=>c.children.length).map(c=>+c.children[0].src.split('/').at(-3)))")
     p = auf(); p.klick('#tabs [data-t=ab]'); p.klick('#favs button >> nth=0', 1500); p.klick('#lw', 60); p.klick('#ort', 1500); assert stufe(p) == 15, stufe(p)
+
+@fall('Außerhalb Deutschlands bleibt die Karte leer')
+def _(auf):
+    ort = lambda n, la, lo, art='PLACE': dict(type=art, name=n, id=n, lat=la, lon=lo, modes=['BUS'], areas=[])
+    S = [('Straßburg', 48.585, 7.7345), ('Kehl', 48.5765, 7.8085), ('Zürich', 47.378, 8.54), ('Salzburg', 47.813, 13.046)]
+    def trips(r): A.genau(r.request.url); json(r, [A.seg('REGIONAL_RAIL', f'RE{i}', (la, lo), (la + .002, lo + .002), -100, 200) for i, (_, la, lo) in enumerate(S)])
+    p = auf(wege={'**/map/trips?*': trips, '**/v1/geocode?*': lambda r: json(r, [ort(*s, 'STOP' if 'type=STOP' in r.request.url else 'PLACE') for s in S])})
+    for _ in range(2): p.klick('.leaflet-control-zoom-out', 1200)
+    assert x(p, '#lage').startswith('1 Fahrt'), x(p, '#lage'); p.fill('#nur', 'RE1'); p.wait_for_timeout(100); assert x(p, '#lage').startswith('1 Fahrt'), x(p, '#lage'); p.fill('#nur', '')
+    p.klick('#tabs [data-t=ab]'); p.fill('#suche', 'Straße'); p.wait_for_timeout(700); assert p.locator('#treffer button').all_inner_texts() == ['Kehl'], p.locator('#treffer button').all_inner_texts()
+    p.klick('#tabs [data-t=ro]'); p.fill('#nach', 'Salz'); p.wait_for_timeout(700); n = [b.split(' ')[0] for b in p.locator('#nachL button').all_inner_texts()]; assert n == ['Straßburg', 'Kehl', 'Salzburg'], n
+
+@fall('Zeiten deutlich vor dem Plan stehen in Rot da')
+def _(auf):
+    K = ('Bad Schönborn-Kronau', A.KRON); B = ('Bruchsal', (49.125, 8.59)); Z = ('Karlsruhe Hauptbahnhof', (48.9935, 8.4022))
+    def plan(r):
+        L = [A.leg('SUBURBAN', 'S3', K, B, 600, 1200, 0, True, 'a'), A.leg('REGIONAL_RAIL', 'S32', B, Z, 1500, 2800, -21, False, 'b')]
+        json(r, dict(itineraries=[dict(startTime=L[0]['startTime'], endTime=L[1]['endTime'], legs=L)], direct=[]))
+    def tafel(r): t = A.times(); t['stopTimes'] = [A.stopp('SUBURBAN', 'S32', 'Karlsruhe', 900, d, rt) for d, rt in ((-21, False), (-1, True), (-2, True), (0, False))]; json(r, t)
+    def fahrt(r):
+        j = A.trip('S3x'); l = j['legs'][0]; l['realTime'] = False
+        for h in [l['from'], l['to'], *l['intermediateStops']]:
+            for f in ('arrival', 'departure'): h['scheduled' + f.capitalize()] = A.iso((datetime.fromisoformat(h[f].replace('Z', '+00:00')) - datetime.now(timezone.utc)).total_seconds() + 21 * 60)
+        json(r, j)
+    p = auf(wege={'**/v6/plan?*': plan, '**/v6/stoptimes?*': tafel, '**/v6/trip?*': fahrt}); assert '−21' in x(p, '#svE .ze') and p.locator('#svE .ze .ro').count() == 1, x(p, '#svE')
+    p.klick('#svE [data-k]'); assert x(p, '#svE .vd').count('−21') == 2, x(p, '#svE .vd')
+    p.klick('#tabs [data-t=ab]', 700); T = [' '.join(t.split()) for t in p.locator('#tafel [data-t]').all_inner_texts()]; f = [t for t in T if 'früher als geplant' in t]; assert len(f) == 2 and any('−21' in t for t in f) and any('−2' in t for t in f) and sum('pünktlich' in t for t in T) == 1, T
+    p.klick('#tafel [data-t] >> nth=0', 700); assert '21 min früher als geplant, nächster Halt' in x(p, '#fahrt') and '−21' in x(p, '#fahrt ol'), x(p, '#fahrt')
 
 @fall('Liniennamen aufgeräumt, Schwebebahn erkannt, Namenloses weggelassen')
 def _(auf):

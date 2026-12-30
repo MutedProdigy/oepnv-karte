@@ -10,6 +10,7 @@ BASIS = pathlib.Path(__file__).resolve().parent
 # Die Skriptteile teilen sich einen gemeinsamen Block und bauen aufeinander auf: Reihenfolge nicht ändern
 SKRIPTE = (
     'skript/grundlagen.js',
+    'grenze.js',
     'skript/karte.js',
     'skript/fahrzeuge.js',
     'skript/fahrt.js',

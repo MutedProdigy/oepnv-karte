@@ -1570,7 +1570,7 @@ footer p {
 
   <footer>
     <p>Positionen sind aus Fahrplan und gemeldeter Verspätung berechnet, nicht per GPS gemessen. Blasse Zeichen fahren ohne Echtzeitdaten nach Plan. Ruftaxis und Fernbusse fehlen.</p>
-    <p>Fahrten und Abfahrten: <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous und seine Datenquellen</a>, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>. Karte: © basemap.de / BKG.</p>
+    <p>Fahrten und Abfahrten: <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous und seine Datenquellen</a>, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>. Karte: © basemap.de / BKG. Landesgrenze: © BKG, VG250, <a href="https://www.govdata.de/dl-de/by-2-0" target="_blank" rel="noopener">dl-de/by-2-0</a>, vereinfacht.</p>
     <p>Diese Seite ist nicht kommerziell und quelloffen unter MIT-Lizenz, <a href="https://github.com/MutedProdigy/oepnv-karte" target="_blank" rel="noopener">Quellcode auf GitHub</a>. Kontakt und Fehler melden: <a href="https://github.com/MutedProdigy/oepnv-karte/issues" target="_blank" rel="noopener">GitHub-Issues</a>.</p>
   </footer>
 </aside>
@@ -1674,9 +1674,16 @@ const schild = (n, c) =>
 const uhr = (t) =>
   new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' });
 
-// Unterschied in Minuten, „+3“ als farbiger Text
+// Unterschied in Minuten, „+3“ als farbiger Text. Meldet die Quelle eine Zeit deutlich vor dem Plan, steht „−21“ in Rot da:
+// Das ist selten und meist ein Widerspruch in den Daten, kann aber den Anschluss kosten
+const zuFrueh = (d) => d <= -2;
 const min = (a, b) => Math.round((a - b) / 6e4),
-  plus = (d) => d > 0 ? `<span class="${d >= 10 ? 'ro' : d >= 3 ? 'sp' : 'ok'}">+${d}</span>` : '';
+  plus = (d) =>
+    d > 0
+      ? `<span class="${d >= 10 ? 'ro' : d >= 3 ? 'sp' : 'ok'}">+${d}</span>`
+      : zuFrueh(d)
+      ? `<span class="ro">−${-d}</span>`
+      : '';
 
 // Entpackt eine kodierte Linie (Encoded Polyline) zu [Breite, Länge]
 const dek = (s, pr) => {
@@ -1698,6 +1705,17 @@ const dek = (s, pr) => {
   }
   return o;
 };
+
+// Umriss Deutschlands mit Küstengewässern, erzeugt von werkzeug/grenze.py. Quelle: BKG, VG250, dl-de/by-2-0,
+// vereinfacht auf 200 m
+const GRENZE = [
+  "qihBcxZXb@?`@FJ@i@FBLOd@EZB|DmCb@`@RMfAJBG@FJ@RILWPDJRN[p@@\\s@@MlAHZCVTBGL@LSLEHDh@UNo@lAM@Yl@Bn@G`Ak@j@HL_@l@S\\PLOr@KBo@VKX^RF^l@XDNv@z@T\\IZa@z@PNPr@Fn@`@fBrDRl@Hx@VbATTFb@PHLIV@~@QXSVDl@x@\\LRMDQN}CVW|@cBj@mCTSFYfAoAHSZQFa@FOXMd@yAb@mBX}@TWZMXo@LBVh@l@Vh@QNe@RCNNLXXFj@z@Df@HPNJXEb@Xh@c@f@?ZST@L]^QRRNAFWTO@i@Py@L}Af@m@n@Nb@l@^c@NCp@p@h@GLBd@c@Fo@Pa@d@c@HBLVTITBDNJAPZJBFTRMVHHTXGVWP@V`@LE^\\JENf@FA?Xl@d@BNLT@XHFJICNNACPFJNEPDFMXSF_@ASJYTO^ALFFYHLDENF\\WDS\\Yb@eA@SJGFDDS\\UPLJIb@DPSVCVZBPLRTHV^NIHYJCHHNEHOF]AOFI@}@FQNMCMFYZg@?WHOE_@JSCQB]NGDm@NMH?^c@RFCLDFFMRALNVSBTHOVEH]NLHVFU\\CXO@OH@L_@FBDKN@@UJU`@?FODHVAFXDBBECGLODFAJFADHDCFRXA@LHEPHFKHPPGRLFEJVVONTHI\\EHP@NNDJKJFHGFNREJTHENNNCL^V?HPH?@HNEZP?PDDf@CD^PDBGBJPHPGJJDZZPL^RP\\l@JDXOh@`@l@NDLGDHn@KL@PKHNd@APQEQTDd@Up@?b@Qv@M?GIw@WQa@s@DLj@ATVbAGb@MFa@g@i@]GFYQMBMb@KBGRKHDDDr@I?AIKNK`Ai@QENBPh@CEd@GAIPAV^~@@ZOl@WB?PKVJ`@?N_@f@?\\^ZAZNUHANNHCHd@PONTFATu@Oq@?YDKBFJCB\\LRF[LHFY@i@N[ASFEG[JSVIN^`@CDZIp@N@PxACXMNCZL^?d@VE`@XALP\\DlAZx@NrALVL@BZAl@LVMT@ZG@KXJRLr@JCT`@@h@G`@FHFG\\VNCPYPHJb@Ib@N?NLBTCNDPQf@?^C@@HCNDNETJLDTMVPZ?JHGDJEb@Wl@Dl@J`@LCJp@IvAFXHL@TJAPWXGFJHC?PZb@JGAQRBNt@LDP^XXQn@@TKF?Te@RMVG@@RITj@MDNLDALHNB\\HDAPDADLf@IL`Ac@V@d@EHDLH?NZPCLXXKFL^VNDLVV??`@In@B`@KCKJ\\|@Dd@At@SX@TNA\\TVBZ?LGLFXn@ZVNrAFB@OD?CTK@Wn@@PMN{@vCRBJRXGc@^`@vBRHZj@T@g@bAJn@Ij@?RR`@Af@Nj@CVDD@|@r@r@\\KJDDLOXZt@NJHAHJAv@DHf@IJBHLHl@l@d@NBVQJRMb@b@BDKH@CNLCFH^]TZHGDS@DIxAO?MXIBMYCDGGBLKAMUA\\GMMT@N[t@ICEOGBLM@UQ?WVDLIxA]?IJ_@IBDITKFGA?fALl@ARGACRFHTq@LJNCN[JGTf@AJJ^JGFTBAFKAOPEJc@B[GACQJHDWDB?KJCFJDCEI@UNCBOFD?[DNLWd@KBQPHLTJGDPdAKJQCUBOHBDIG]J@?KJCNYBOTZL?EUJMGg@Jc@FCDDLOJA@GOSFQTUBMJCCSHCBME[BCFH@ID@?WHSEMPGDPBIHAUy@FQRKA[RSBJTD@RPTTKBCA_@F@FUFcAHSd@CRRPb@l@RBZd@?G\\NR\\CPTRMHJDQJ@AHn@|BPFZINMBYr@a@RqAJABMA{@h@OJNJGRNHUHJJABSFLFAEc@@]JFHKXARY`@JRE`@i@FLTaA?OIMPOj@F^GPRN[PKPG^BNm@@{@TKFc@\\q@XELDRSHYVBDMD_@@eAGKLUJaAc@L?k@Lc@CQDSCGL]D]j@}@JGBi@^CPH\\O?k@XGHYAORMNBTw@\\FJe@j@aA@QRKf@LRYVm@N{@KoA@Y|@oBJAZo@RKLi@J?DHHOXKNJXQPLLARk@HAPcAPQD]RWAWu@@?QIY?OLU?QEKFSGEBSJMPBXa@GAIg@BCNPX_@L?p@a@?IFSL@FMEu@F[QY@OJ@X[P@n@]DQAIB[HHv@u@^TLQBu@PFP\\j@BDPVNBLLOAONE?o@PFE^DFN@XMh@J\\W`@?FF?JPPHABJZIRJBTb@f@WRBJVL@OLTFGN?LZPBDHGf@Uf@Kj@]VKx@[n@?RPPATs@tAGb@RLDIJDDVJD@FEJDFJ?BTSZJVRARUNHLAVWhB|@p@Yx@b@f@FVRd@nAx@jAz@pC?~C\\~AB`BTl@NdALT^\\p@lAPnDbAj@BTLBHLB^HVL@\\T@HKZDRNARRj@GTMvBuDfBm@FSFcA^IAUGGj@Ob@c@jBmAL?\\d@v@f@Z`@@LL?LV?[JELPT@Hb@b@VZg@Ck@FQCKDWCa@GG?MQKASLQDe@^]Rg@b@FbAk@LDr@`AZQHv@P@ROBKx@r@P]ND@Gl@AHh@`@VJP?HONKC?JMTBHP?ANk@nB_@p@O@S|@]F@z@IZMROBGNSH[_@IFEEQYCKBSCCi@dA?Pc@j@GAKc@UKCDNPAPFJWTIXFb@Kd@@z@T`@GFDJIPFXCRPT`Ah@GlATn@?XWNYr@c@VKVi@@ATFx@NfAOVBZEDGELhBVj@AN]Za@Ki@c@UNBLl@l@Tl@ANNVAh@h@KTYv@a@t@QLFBb@FNYA?\\Pn@ATIZ@`AQb@FXEZJL@N[ZJt@JHGNFdAAd@JTANN|@APh@TA\\GBChAEPDfAAxAHd@?h@Sl@NJHEEVFRAJXHXZz@AT^@f@F`@C`@JVGp@B|@UNBHZf@TPP`@RLHM?c@TETSGzAFVGJAf@HLJ?@RJD@b@FPf@@JPDT?`ADVK@e@_@OYIFDx@G\\JLJnAPh@?NLJJAFNAjBD\\CRDJGLDb@Et@EPW@KEEYQ@sAnBSQGt@Lx@GT_@?Qi@Ku@IB@RGJ]RBfAP^CLBb@J@A`@L`@KZO?MJGd@@h@KPAZYFBTED?rACPKL@TGRRNHRLCZP?PEHBdAIdAU^Id@[e@SBAOEEAPCBF\\Af@H@BHJEDC@SVKAE~@\\RCRRd@WAODWJIPCFFR?h@SH`@PDNf@f@LRMG^HFHl@d@Ld@x@\\THEVd@CXN\\AJVZ?^JJBZNNBJKRAh@FJDh@QBa@MBUGQYY?GOHOTIMIDY[G@e@e@KFEGMPPZW|@FABZ\\ABFBn@Ql@h@d@mA`@IEU`@IIEk@IAKOUTe@BAFHNAROHETQ?WPARLn@?PGLYLGOc@|@MESDOKDVNIEl@HLDXELQLCb@GNHJFERFI^OPK`AIAMQUHMKQDAROVBTAZ\\h@L?DNBGPPFG?HNLXATnBy@nJgChEmArGFrAEx@FRWb@CRFPKp@O^Ap@I`@CnAv@pCP~AKf@]@SXARUMELEAAKDECCBEFDCUECIJCE?p@OHEPFPCJIM?LKJ?NKMOJDPNC?ZHFAHHJHEJFBm@BKJ?@ODG@RFFX?CTYx@Ev@GBe@SKb@OLQEMQCc@[ZEXPd@CJYHEGEHSB@HKb@GCGDBNNDPGLB@IPPJVAFQPQGMNUMEDIb@FNGHDXOLDFVBDYNCF\\EAGRLt@NJKRHZCLN\\r@n@PE?GNBARHD?HLT@PVXZa@R\\NKAWXi@@WGOZAHOCGCLEMIF@KHEBQIA@kAGESLEKDADMO@GYAUHADYI_@KG@QPCJ[LKRJBLAXIUOJPVz@Q`@l@@JIXSECOIH?JMHCf@IAEh@TDANJAFZA\\TTBTZEFMGk@LIZvBShATZMtB_@r@a@?GP?n@IPBb@NTYNE\\FRVRDRNPA^HTJBBr@JLVDJR?PMXBPP\\Fn@Mh@Bl@E`@FLPF@HGr@GLODUG_@b@Cl@Lx@Kb@HLZHZj@Ht@JTB~@Pl@Et@QNEVY\\ECFWI_@@YCBIOHEKGCJQDGPYk@@TLNIx@JDZn@A\\MAI^[CW`@_@La@x@]`@i@BULKC_@s@WOS?_A`@Q@{BaAeALMKSc@eACo@w@e@Ws@VgArAg@Kq@Hg@Si@@]i@k@Cs@y@m@[Yk@cDw@OWS}@OO_BXi@AkB{@mAIWu@QQcBAm@HgA{@i@Sk@cBuBqCgAQEUBe@CWQSa@KGW@m@Wk@c@a@yAa@iAs@kBaBUiAQR@NN^SHAzAIf@EF@FAVEBAb@EBE^SJO\\Ib@@NGF@JIBE\\Bh@]PI`@OF@FGH?FZPDJ@FIB@PIX^j@EVOH@FG^IFETKHI^LH@PRTBNCPFf@W@HPEFBRGBCRFFFK@`@FJSvAe@B?PQd@DhA[v@CCAPIAKNYJARYPALK?@IQUI?ARYB@j@HVKVFZE@GQOJGSV`DRGPNRCC`AFPr@v@CTM?@^Mh@JlAPNMBQRDPAVNNMh@[RFj@O?KQGVFPART?VMJ`@RH@\\MNa@Ce@ZOAKHi@MBVG@HTKB?P_@p@L\\[f@IBAd@NL@VHLKf@GDGTPh@DBT_@LBZWFDB\\^GJZa@dBDj@CTDTUd@YPc@g@YLCFJn@MLQCSJQIOZFVGDYMKBEGGRDLMDCJKH?LMRBLi@r@OMKH@XMBKROBESP[a@[INFTa@GALGDBXGFCNK?ATUBOc@IJQVAZ]r@CX[h@DPIX@DQT?PNVF\\CXBHKNaAAw@Tc@i@OGYl@G@IUBW]JOUE[a@i@gAg@GFCTMGQa@YWKi@Y_@EUYTAMJQEIQ\\e@BSe@M@INQMMTM]OQG?GRTPMHEb@U`@T`@?RCDFTKHKv@y@`ABj@TLBJCJGDSCONQBD^QFGRBNGV[\\IXULCMIBKZIOIBEEMRKM?VILLLi@LFPPKBRMBQT]MC\\MJAPEFCCBIUICVMNBMMQM^SGYVMCFJGJIC?MQOEFHFCHMKW@?WMLGSEHKGCJMAEMSAASKMOBCHFLKPCUIIONAOGFGEJYMI@c@GSCLGGGJYIEJQHEVICCQO@Ek@YMKUDCIKEW?SKYDEA_@UYMJKGGDOWMBEYODCMDIIQ@KLCCOBD@OR]KHGGBOQYAk@WEENOBWp@?H[LOd@U]c@YSDYQe@@IDBPQl@KGKJQGGQA^Wr@DTKv@HN?LIDRp@i@b@AGAHM@MRm@]?[OEGOi@GUQKBKWc@[]N@f@OZPV?~@KFSYMB@z@ODUb@M?c@h@GCUR@rAMv@RJYJMMO?Md@SDUQo@fBYURc@Yi@EDEGO@AJIDWEIm@KYJCFa@[EUUi@X_@KWYBHG`@BFATOJBHKv@c@@IVKUg@S?xADZOVDh@L\\Dj@IFOU[CCRM?CVIHUFQEQTG@Cs@[i@DK^MXWCOBWK?KU[Am@w@Sg@@EGa@Yc@KGE_@MI@KADQOGo@KSGiAG?IW]fAYsAO^XtATj@Cb@UPiAHEc@g@XGWw@mAWKg@o@s@]Co@GDi@gA{@VSW?h@cASW@AKk@Ek@Rk@@]XUj@w@f@[r@WRYz@_@E@EEEm@SGMIAG\\BDCVED@HEFOlAGJMAKFEG_@JGK?SGEELBDOJYhA@hAUDa@kAGCGRQOC\\U@AGU^EZK?BICIMXYc@FOBm@Ga@MMEUBKQg@IDAOMEZ{@FuAJ{@YBMEQl@_@LKh@AXQ]FOMy@JUCGPi@H?@PFEVm@BkBKO?SJe@d@OCoAHYREBM?c@L[AKQH?IOJOMQh@WEHUCSH_@LGKe@PUBUOu@KAK[?SUe@BKECFG?GWs@OmA@QEG[{ABWJC@KD@Re@EUKGC[KGE][e@ADGOMEa@CI]?[OIk@JAd@EGi@zASXUjA?t@_@@OQK@IqAMWGEMLCUo@KA{DSc@s@M[s@IAKwAo@m@g@UEe@Bk@QeAKI]n@c@X_@Di@]ABGOO?[Q[_@i@?s@XEl@i@ZKTiA`@GJFRj@^Nf@]~C@PSA?|CGj@k@lBcAMaAn@FeA[SFs@E]u@~As@OW`@K_@W_@EUBAEIBQIQAYHy@Gc@D]Gi@DMAa@Fa@LK@aAMm@H_@ASHUFy@S[oI_@u@i@WJuD}DuBu@MOGFkCZ_AGQf@CEGHSBSU[?[[Gm@Od@SQ_@?[LkDb@HzDNpAOb@ItAg@~B]r@QLyB`@a@UKF]`ASjBc@lCQj@?TKBDVI@CGM\\_@ZGz@MBKVS?_@vAYd@i@rGoFdCiAcBw@{Be@oCO{B}@sC_@yBSqCGaEM}Bg@{C]sCMuD?sBEy@i@sDOuCC{Ca@kDK}CS{@u@~Bu@tAaBnBuA|@}AXiAG{Ai@qAmAeAkBk@iBc@sCM_C@sFRyCf@mCx@yByOhKmA^{D^uEIoDYsBq@eEcCYElAiPQsC\\{CLKj@Lp@{@L_@?mAnCBVqECO@W`@_BGu@Fk@E@Qm@@g@EI?QR_@?SOaADk@AcA`@eCZaABuAGe@@aAl@aEJIPRFAh@[Cm@BUJCBQM@DeAJ]M@[}@WA?GKG?i@EMFMJ?Ha@K[@[QeAyAkDAOLgAp@l@~@mGe@sHvC{HBcAt@eDxFwGf@{@xAmIt@kDRwBGmEaAaCO_I[i@MwG|AsI`@UNw@|@gBbCoGvCsECgRgBoK?YaC{DyBqAKNwB{@kIuYuA_My@yBk@oBe@qBQuAc@qI?uENcCPuAf@uBjFsNvAiCrAuAfAe@fI}BfINlAcEtNsCtB^",
+  "uohB{vMf@xGaG?CmA|EkE",
+  "cxaB{dKVFFNH@B\\d@XKd@W?GFO]E[MEIYQKB]RB",
+  "i|aBkaKJK?u@CSMMNWAg@VMDDELDp@Kd@@`@EJRVEJIMW^E]B?",
+  "ee|Aw~OFKZI@KHA@RIb@P^?TIHASKO]TBKCMFOK[",
+  "m}aB_bKHEPTE@Q^Cq@",
+].map((s) => dek(s, 3));
 
 // Karte
 const karte = L.map('map', {
@@ -1726,6 +1744,36 @@ L.tileLayer(
   'https://sgx.geodatenzentrum.de/wmts_basemapde/tile/1.0.0/de_basemapde_web_raster_grau/default/GLOBAL_WEBMERCATOR/{z}/{y}/{x}.png',
   { maxZoom: 18, attribution: '© <a href="https://basemap.de">basemap.de</a> / BKG' },
 ).addTo(karte);
+
+// Fahrzeuge und Haltestellen außerhalb Deutschlands werden ausgeblendet. Die Kanten der Grenze sind nach Zehntelgrad
+// Breite sortiert, damit je Punkt nur wenige zu prüfen sind
+const KANTEN = {};
+
+for (const r of GRENZE) {
+  for (let i = 1; i < r.length; i++) {
+    const a = r[i - 1], b = r[i];
+    for (let k = Math.floor(Math.min(a[0], b[0]) * 10); k <= Math.floor(Math.max(a[0], b[0]) * 10); k++) {
+      (KANTEN[k] ||= []).push([a, b]);
+    }
+  }
+}
+
+function imLand([y, x]) {
+  let innen = false;
+  for (const [[y1, x1], [y2, x2]] of KANTEN[Math.floor(y * 10)] || []) {
+    if (y1 > y !== y2 > y && x < (x2 - x1) * (y - y1) / (y2 - y1) + x1) innen = !innen;
+  }
+  return innen;
+}
+
+const LAND = L.latLngBounds(GRENZE.flat());
+
+// Als Start oder Ziel einer Route bleiben Orte bis etwa 10 km hinter der Grenze möglich (Salzburg, Basel, Straßburg)
+const grenznah = (p) =>
+  imLand(p) ||
+  [[1, 0], [0, 1], [-1, 0], [0, -1], [.7, .7], [.7, -.7], [-.7, .7], [-.7, -.7]].some(([a, b]) =>
+    imLand([p[0] + a * .09, p[1] + b * .14])
+  );
 
 // Leaflet verwirft Kartensprünge, solange eine Zoom-Animation läuft. springe() wartet dann bis zu deren Ende
 let zoomt = false;
@@ -1801,18 +1849,16 @@ const genau = () => {
 const umHalt = () => hw && stufe() < 11,
   artLaden = () => stufe() + (umHalt() ? ' ' + hw.h.id : '');
 
-const rechteck = (b) => {
-  const m = karte.options.maxBounds;
-  return [
-    Math.max(b.getSouth(), m.getSouth()),
-    Math.max(b.getWest(), m.getWest()),
-    Math.min(b.getNorth(), m.getNorth()),
-    Math.min(b.getEast(), m.getEast()),
-  ];
-};
+const rechteck = (b) => [
+  Math.max(b.getSouth(), LAND.getSouth()),
+  Math.max(b.getWest(), LAND.getWest()),
+  Math.min(b.getNorth(), LAND.getNorth()),
+  Math.min(b.getEast(), LAND.getEast()),
+];
 
 async function fahrzeuge() {
   const k = rechteck(karte.getBounds().pad(.12)), t = Date.now(), pr = genau();
+  if (k[0] >= k[2] || k[1] >= k[3]) return;
   const zeit = (d) => new Date(t + d).toISOString();
   const teil = (k, z) =>
     hol([
@@ -1868,7 +1914,8 @@ function bauen(j, pr) {
   V.forEach((v) => v.S.sort((a, b) => a.a - b.a));
   // dieselbe Fahrt kommt manchmal aus zwei Quellen: gleiche Linie, gleiche Sollzeit, gleicher Ort
   const N = {}, spiel = pr < 4 ? 1.6 * 111 / 10 ** pr : 0; // gerundete Punkte liegen weiter auseinander
-  return V.sort((a, b) => b.rt - a.rt).filter((v) => {
+  const n = Date.now();
+  return V.filter((v) => imLand(ort(v, n).p)).sort((a, b) => b.rt - a.rt).filter((v) => {
     const s = v.S[0], L = N[v.g + v.n] ||= [];
     if (
       L.some((o) =>
@@ -2133,7 +2180,7 @@ const stops = async (s, w, n, o) => {
       `${T}v6/map/stops?zoom=15&min=${s.toFixed(4)},${w.toFixed(4)}&max=${n.toFixed(4)},${o.toFixed(4)}`,
     )
   ) {
-    if (!(h.modes || []).some(gruppe)) continue;
+    if (!(h.modes || []).some(gruppe) || !imLand([h.lat, h.lon])) continue;
     const x = { id: h.parentId || h.stopId, name: h.name, p: [h.lat, h.lon] },
       i = L.findIndex((m) => m.name === x.name && km(m.p, x.p) < .5);
     if (i < 0) L.push(x);
@@ -2225,8 +2272,9 @@ function fahrtStand(H, nx) {
   if (nx < 0) return 'Fahrt ist beendet';
   if (nx === 0) return `Fährt um ${uhr(zeit(H[0]))} Uhr ab`;
   const name = esc(H[nx].name);
-  if (!trip.realTime) return `Nach Fahrplan, ohne Echtzeitdaten. Nächster Halt ${name}`;
   const d = min(zeit(H[nx]), soll(H[nx]));
+  if (zuFrueh(d)) return `<span class="ro">${-d} min früher als geplant</span>, nächster Halt ${name}`;
+  if (!trip.realTime) return `Nach Fahrplan, ohne Echtzeitdaten. Nächster Halt ${name}`;
   return `${d >= 1 ? plus(d) + ' min' : '<span class="ok">Pünktlich</span>'}, nächster Halt ${name}`;
 }
 
@@ -2235,7 +2283,7 @@ function haltZeile(h, klasse) {
   const name = h.cancelled ? `<s>${esc(h.name)}</s> <span class="ro">Halt entfällt</span>` : esc(h.name);
   const statt = h.scheduledTrack && h.track && h.track !== h.scheduledTrack ? ` statt ${esc(h.scheduledTrack)}` : '';
   const wo = gl && (g === 'bahn' || g === 'fern') ? ` <small>Gleis ${esc(gl)}${statt}</small>` : '';
-  const spaet = trip.realTime ? plus(min(zeit(h), soll(h))) : '';
+  const d = min(zeit(h), soll(h)), spaet = trip.realTime || zuFrueh(d) ? plus(d) : '';
   return `<li class="${klasse}"><span>${uhr(soll(h))}</span><i></i><span>${name}${wo}</span><span>${spaet}</span></li>`;
 }
 
@@ -2372,14 +2420,18 @@ function abfahrt(a) {
   const statt = bahn && a.alt && a.gl !== a.alt ? ` statt ${esc(a.alt)}` : '';
   const angaben = a.aus ? ['<span class="ro">Fällt aus</span>'] : [
     a.gl ? `${bahn ? 'Gleis' : 'Steig'} ${esc(a.gl)}${statt}` : '',
-    a.rt ? (d >= 1 ? '' : '<span class="ok">pünktlich</span>') : 'nach Fahrplan',
+    zuFrueh(d)
+      ? '<span class="ro">früher als geplant</span>'
+      : a.rt
+      ? (d >= 1 ? '' : '<span class="ok">pünktlich</span>')
+      : 'nach Fahrplan',
   ];
   return [
     `<button type="button" data-t="${esc(a.id)}" class="${a.aus ? 'aus' : ''}">`,
     `<span>${schild(a.nm.join('/'), a.c)}</span>`,
     `<span><span class="z">${esc(a.ziel)}</span><small>${angaben.filter(Boolean).join(', ')}</small></span>`,
     `<span class="m"><span data-r="${a.t}">${restTafel(a.t)}</span>`,
-    `<small>${uhr(a.s)} ${a.rt && !a.aus ? plus(d) : ''}</small></span></button>`,
+    `<small>${uhr(a.s)} ${(a.rt || zuFrueh(d)) && !a.aus ? plus(d) : ''}</small></span></button>`,
   ].join('');
 }
 
@@ -2475,7 +2527,7 @@ $('#suche').addEventListener('input', (e) => {
     try {
       const g = await hol(`${T}v1/geocode?text=${enc(q)}&type=STOP&language=de&${umgebung()}&numResults=20`);
       if ($('#suche').value.trim() !== q) return;
-      const L = g.filter((x) => (x.modes || []).some(gruppe) && karte.options.maxBounds.contains([x.lat, x.lon]))
+      const L = g.filter((x) => (x.modes || []).some(gruppe) && imLand([x.lat, x.lon]))
         .map((x) => ({
           id: x.id,
           name: x.name,
@@ -2871,7 +2923,10 @@ async function plane(von, nach, o = {}) {
 }
 
 const Z = Date.parse,
-  dt = (ist, plan) => `${uhr(Z(plan))}${Z(ist) - Z(plan) >= 6e4 ? ` ${plus(min(Z(ist), Z(plan)))}` : ''}`;
+  dt = (ist, plan) => {
+    const d = min(Z(ist), Z(plan));
+    return uhr(Z(plan)) + (Z(ist) - Z(plan) >= 6e4 || zuFrueh(d) ? ' ' + plus(d) : '');
+  };
 
 const gleis = (h, g) => {
   const t = h.track || h.scheduledTrack;
@@ -3278,7 +3333,7 @@ const vorQ = {},
 
 const findeOrte = async (q) => {
   const g = await hol(`${T}v1/geocode?text=${enc(q)}&language=de&${umgebung()}&numResults=15`),
-    A = g.filter((x) => x.type !== 'STOP' || (x.modes || []).some(gruppe)).map((x) => {
+    A = g.filter((x) => (x.type !== 'STOP' || (x.modes || []).some(gruppe)) && grenznah([x.lat, x.lon])).map((x) => {
       const a = (x.areas || []).find((a) => a.default)?.name || '',
         b = x.type === 'STOP'
           ? ((x.modes || []).some((m) => gruppe(m) === 'bahn' || gruppe(m) === 'fern') ? 'Bahnhof' : 'Haltestelle')

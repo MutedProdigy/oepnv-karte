@@ -95,9 +95,16 @@ const schild = (n, c) =>
 const uhr = (t) =>
   new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' });
 
-// Unterschied in Minuten, „+3“ als farbiger Text
+// Unterschied in Minuten, „+3“ als farbiger Text. Meldet die Quelle eine Zeit deutlich vor dem Plan, steht „−21“ in Rot da:
+// Das ist selten und meist ein Widerspruch in den Daten, kann aber den Anschluss kosten
+const zuFrueh = (d) => d <= -2;
 const min = (a, b) => Math.round((a - b) / 6e4),
-  plus = (d) => d > 0 ? `<span class="${d >= 10 ? 'ro' : d >= 3 ? 'sp' : 'ok'}">+${d}</span>` : '';
+  plus = (d) =>
+    d > 0
+      ? `<span class="${d >= 10 ? 'ro' : d >= 3 ? 'sp' : 'ok'}">+${d}</span>`
+      : zuFrueh(d)
+      ? `<span class="ro">−${-d}</span>`
+      : '';
 
 // Entpackt eine kodierte Linie (Encoded Polyline) zu [Breite, Länge]
 const dek = (s, pr) => {

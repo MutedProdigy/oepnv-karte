@@ -11,6 +11,7 @@ Autoverkehr ist ausdrücklich nicht gewünscht. Sprache von Oberfläche und Code
 - `src/skript/`: das Skript in Teilen. `build.py` setzt sie in fester Reihenfolge zu einem gemeinsamen Block zusammen, es sind keine Module: Was ein Teil auf oberster Ebene anlegt, sehen alle. Neue Teile in `SKRIPTE` eintragen
   - `grundlagen.js` Adressen, Speicher, Abruf, Namen und Zeiten, `karte.js` Leaflet, `fahrzeuge.js` gemeinsamer Zustand, Fahrzeuge und Haltestellen auf der Karte, `fahrt.js` einzelne Fahrt
   - `abfahrten.js`, `linienwege.js`, `verbindungen.js` (mit „Strecken“), `route.js`, `bedienung.js` Reiter, Filter, Standort, Takt und Start
+- `src/grenze.js`: Umriss Deutschlands samt Küstengewässern (BKG VG250, auf 200 m vereinfacht). Nicht von Hand ändern, `python3 werkzeug/grenze.py` erzeugt sie neu. Die Quelle muss in der Fußzeile stehen bleiben (dl-de/by-2-0)
 - `vendor/`: Leaflet 1.9.4 und Schrift Istok Web, beides wird eingebettet
 - `dist/index.html`: Ergebnis, nicht von Hand ändern, aber mit einchecken. `dist/webseite.zip` ist dasselbe als ZIP
 - `.github/workflows/seite.yml`: baut und testet bei jedem Push. Nur wenn alles durchläuft, wird `main` auf GitHub Pages veröffentlicht. Passt `dist/index.html` nicht zu `src/`, bricht der Ablauf ab
@@ -83,6 +84,8 @@ Quelle: https://transitous.org/api/. Vor Änderungen am Abrufverhalten dort nach
 - Fußwege beim Umstieg enthalten eine Mindestumsteigezeit (5 min für 60 m). `knapp()` rechnet deshalb mit dem Weg in Metern, nicht mit der Dauer
 - Berg- und Standseilbahnen: Verkehrsmittel `AERIAL_LIFT`, Linie „20“ wie eine Buslinie. `nameVon()` macht daraus „Bergbahn“. Die Wuppertaler Schwebebahn ist `OTHER` mit Linie „60“. Andere `OTHER` heißen „?“ und werden weggelassen
 - Echtzeit schwankt je Region: Bus in Berlin 93 %, Karlsruhe/Heidelberg 53 %, Uckermark 27 %; Schiene in Leipzig/Halle nur 42 %
+- Außerhalb Deutschlands wird alles ausgeblendet: Fahrzeuge, Haltestellen und Treffer der Haltestellensuche (`imLand()`). Als Start oder Ziel einer Route gehen Orte bis etwa 10 km hinter der Grenze (`grenznah()`), Wege gewählter Linien werden ganz gezeichnet
+- Vereinzelt meldet die Quelle Zeiten weit vor dem Plan (S32 am 30.12.2026: 21 min, ohne Echtzeit). Ab 2 min steht „−21“ in Rot da (`zuFrueh()`). Unter rund 1.000 Abfahrten kam das einmal vor
 - Gleiche Haltestellennamen gibt es in vielen Orten. Nie nur nach dem Namen zusammenfassen
 - Unbekannte Haltestellen-IDs beantwortet der Dienst mit 404. Nur dann (HTTP 4xx außer 429) sucht `mitId()` eine neue und speichert sie
 - Fahrzeugpositionen, Abfahrten und Meldungen sind fremder Text: vor dem Einsetzen immer `esc()`
