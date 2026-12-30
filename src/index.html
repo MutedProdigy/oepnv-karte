@@ -79,8 +79,6 @@ details p{margin:0 14px 10px;white-space:pre-line;overflow-wrap:anywhere;font-si
 #str{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:2px 14px 8px}
 #str button{min-height:54px;padding:6px 12px;border:1px solid var(--rule);border-radius:8px;line-height:1.2;font-size:15px}
 #str [aria-pressed=true]{background:var(--sel);border-color:var(--gr);font-weight:700}
-#bf{display:flex;gap:6px;padding:0 14px 6px}#bf button{flex:auto;min-height:38px;padding:0 8px;text-align:center;border-radius:19px;border:1px solid var(--rule);font-size:14px}
-#bf [aria-pressed=true]{background:var(--sel);border-color:var(--gr);font-weight:700}
 #rf{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;gap:8px;align-items:center;padding:2px 14px 10px}
 #rf input:not([type=checkbox]),#rf select{height:46px;width:100%;border:1px solid var(--mut);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 12px;font:inherit}
 #rf .ic{width:46px;height:46px;display:grid;place-items:center;border:1px solid var(--rule);border-radius:8px}#rf .ic svg{width:24px;height:24px;stroke:var(--gr);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -110,7 +108,7 @@ footer{padding:16px 14px 28px;font-size:14px;color:var(--mut)}footer p{margin:0 
 <div id="fahrt" hidden></div>
 <div id="arten" role="group" aria-label="Verkehrsmittel auf der Karte"></div>
 <div id="tabs" role="tablist"><button type="button" role="tab" data-t="sv">Strecken</button><button type="button" role="tab" data-t="ro">Route</button><button type="button" role="tab" data-t="ab">Abfahrten</button><button type="button" role="tab" data-t="st">Störungen</button></div>
-<div id="sv"><div id="str" role="group" aria-label="Meine Strecken"></div><div id="bf" role="group" aria-label="Bahnhof in Bad Schönborn"></div><div id="svE" class="erg"></div></div>
+<div id="sv"><div id="str" role="group" aria-label="Meine Strecken"></div><div id="svE" class="erg"></div></div>
 <div id="ro" hidden><form id="rf" autocomplete="off">
 <label for="von">Von</label><input id="von" type="text" placeholder="Adresse oder Haltestelle"><button class="ic" id="hier" type="button" aria-label="Meinen Standort als Start nehmen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.6"/><path d="M12 2.5V6M12 18v3.5M2.5 12H6M18 12h3.5"/></svg></button><div class="tr" id="vonL"></div>
 <label for="nach">Nach</label><input id="nach" type="text" placeholder="Adresse oder Haltestelle"><button class="ic" id="tausch" type="button" aria-label="Start und Ziel tauschen"><svg viewBox="0 0 24 24"><path d="M8 4v15M4.5 15.5 8 19l3.5-3.5M16 20V5M12.500 8.500 16 5l3.500 3.500"/></svg></button><div class="tr" id="nachL"></div>
@@ -230,7 +228,7 @@ const zu=()=>{wahl=trip=null;alleHalte=false;weg.clearLayers();$('#fahrt').hidde
 $('#fahrt').addEventListener('click',e=>{if(e.target.id==='zu')zu();if(e.target.id==='frueher'){alleHalte=true;fahrtZeigen()}});
 
 // Abfahrten
-let favs=mem.get('favs',[{id:D+'08215:1862',name:'Bad Schönborn Süd',p:[49.1998,8.6418]},{id:D+'08215:1863',name:'Bad Schönborn-Kronau',p:[49.2196,8.6471]},{id:D+'08215:1856',name:'Bruchsal Bahnhof',p:[49.1249,8.5903]},{id:D+'08212:90',name:'Karlsruhe Hbf',p:[48.9935,8.4022]},{id:D+'08221:1160',name:'Heidelberg Hbf',p:[49.4039,8.6755]}]),hier=mem.get('hier',null)||favs[0],tafelT=0;
+let favs=mem.get('favs',[{id:D+'08215:1863',name:'Bad Schönborn-Kronau',p:[49.2196,8.6471]},{id:D+'08215:1856',name:'Bruchsal Bahnhof',p:[49.1249,8.5903]},{id:D+'08212:90',name:'Karlsruhe Hbf',p:[48.9935,8.4022]},{id:D+'08221:1160',name:'Heidelberg Hbf',p:[49.4039,8.6755]}]),hier=mem.get('hier',null)||favs[0],tafelT=0;
 function setze(h){hier={id:h.id,name:h.name,p:h.p};mem.set('hier',hier);$('#treffer').innerHTML='';$('#suche').value='';kopf();$('#tafel').innerHTML='<p class="leer">Abfahrten werden geladen</p>';tafel()}
 function kopf(){$('#favs').innerHTML=favs.map((f,i)=>`<button type="button" data-f="${i}" aria-pressed="${f.id===hier?.id}">${esc(f.name)}</button>`).join('');$('#hname').textContent=hier?.name||'Haltestelle wählen';$('#merk').hidden=$('#hin').hidden=!hier;$('#merk').textContent=favs.some(f=>f.id===hier?.id)?'Vergessen':'Merken'}
 async function tafel(){if(!hier)return;const h=hier,q=id=>`${T}v6/stoptimes?stopId=${enc(id)}&n=24&radius=250&language=de`;let j;
@@ -262,7 +260,7 @@ const knapp=v=>{let k=99;v.L.forEach((l,i)=>{if(i&&l.tripId&&v.L.slice(0,i).some
 const tagVor=t=>{const f=x=>new Date(x).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric',timeZone:'Europe/Berlin'});return f(t)===f(Date.now())?'':f(t)+' '};
 function karteV(v,wo){const n=Date.now(),A=v.V[0],E=v.V.at(-1),aus=ausfall(v),an=rv?.k===v.k&&rv.wo===wo,geh=v.L[0].mode==='WALK'?Math.round(v.L[0].duration/60):0,heimw=wo==='ro'&&v.L.at(-1).mode==='WALK'&&v.L.at(-1).duration>=60,r=min(v.a,n),kn=knapp(v),g=gruppe(A.mode),d=min(v.b,v.a);
  return`<div class="v ${an?'an ':''}${aus?'aus':''}"><button type="button" data-k="${esc(v.k)}" aria-expanded="${an}"><span class="ze">${tagVor(v.a)}${dt(A.startTime,A.scheduledStartTime)} – ${dt(E.endTime,E.scheduledEndTime)}</span><span class="m">${aus?'<span class="ro">fällt aus</span>':r<0?'weg':r<1?'jetzt':r<100?'in '+r+' min':''}</span>
- <span class="li">${v.V.map(l=>schild(lin(l),farbe(l.routeColor,gruppe(l.mode)))).join('<small>›</small>')}<small>${[v.ab||'',gleis(A.from,g),d+' min',v.um?v.um+(v.um>1?' Umstiege':' Umstieg'):'direkt',v.V.every(l=>l.realTime)?'':v.V.some(l=>l.realTime)?'teils ohne Echtzeit':'nach Fahrplan'].filter(Boolean).join(', ')}</small></span>
+ <span class="li">${v.V.map(l=>schild(lin(l),farbe(l.routeColor,gruppe(l.mode)))).join('<small>›</small>')}<small>${[gleis(A.from,g),d+' min',v.um?v.um+(v.um>1?' Umstiege':' Umstieg'):'direkt',v.V.every(l=>l.realTime)?'':v.V.some(l=>l.realTime)?'teils ohne Echtzeit':'nach Fahrplan'].filter(Boolean).join(', ')}</small></span>
  ${geh||heimw?`<small class="li">${[geh?`Losgehen um ${uhr(v.a)} Uhr, ${geh} min zu Fuß`:'',heimw?`am Ziel um ${uhr(v.b)} Uhr`:''].filter(Boolean).join(', ')}</small>`:''}${kn<=2&&!aus?`<small class="li sp">Knapper Umstieg, ${Math.max(0,kn)} min Puffer</small>`:''}</button>${an?detail(v):''}</div>`}
 function detail(v){return`<div class="vd">${v.L.map((l,i)=>{if(!l.tripId){const m=Math.max(1,Math.round(l.duration/60));if(l.duration<60&&!(l.distance>60))return'';return`<div><span>${uhr(Z(l.startTime))}</span><span>${m} min zu Fuß${l.distance?`, ${l.distance>=950?(l.distance/1000).toFixed(1).replace('.',',')+' km':Math.round(l.distance/10)*10+' m'}`:''}<small>bis ${esc(i===v.L.length-1?v.nach:orte(l.to.name))}</small></span></div>`}
  const g=gruppe(l.mode),h=(l.intermediateStops||[]).length;return`<div><span>${dt(l.startTime,l.scheduledStartTime)}</span><span><b>${esc(l.from.name)}</b> <small>${gleis(l.from,g)}</small></span><span></span><span>${schild(lin(l),farbe(l.routeColor,g))} ${esc(ziel(l.headsign,lin(l)))}<small>${h?h+(h>1?' Zwischenhalte':' Zwischenhalt'):'Ohne Zwischenhalt'}${l.cancelled?' <span class="ro">fällt aus</span>':''}</small><button class="kn" type="button" data-f="${esc(l.tripId)}">Alle Halte</button></span><span>${dt(l.endTime,l.scheduledEndTime)}</span><span><b>${esc(l.to.name)}</b> <small>${gleis(l.to,g)}</small></span></div>`}).join('')}</div>`}
@@ -277,18 +275,15 @@ const nachladen=x=>Math.max(...x.I.map(v=>v.a))+6e4;
 function uebernimm(wo,neu,mehr,fuss){const x=VB[wo],M=new Map((mehr?x.I:[]).map(v=>[v.k,v]));neu.forEach(v=>{if(!mehr||!x.I.some(o=>o.tk===v.tk))M.set(v.k,v)});x.I=[...M.values()].sort((a,b)=>a.a-b.a);x.mehr=mehr;x.fuss=fuss||0;x.t=Date.now();x.fehler='';if(rv?.wo===wo){const v=x.I.find(v=>v.tk===rv.tk);if(v){rv={...v,wo};if(!wahl)routeKarte(v)}else routeWeg()}}
 
 // Meine Strecken
-const BS={s:{id:D+'08215:1862',name:'Bad Schönborn Süd',k:'Süd',p:[49.1998,8.6418]},k:{id:D+'08215:1863',name:'Bad Schönborn-Kronau',k:'Kronau',p:[49.2196,8.6471]}},KA={id:D+'08212:90',name:'Karlsruhe Hbf',p:[48.9935,8.4022]},HD={id:D+'08221:1160',name:'Heidelberg Hbf',p:[49.4039,8.6755]};
-const STR=[['Bad Schönborn','Karlsruhe',true,KA],['Karlsruhe','Bad Schönborn',false,KA],['Bad Schönborn','Heidelberg',true,HD],['Heidelberg','Bad Schönborn',false,HD]];let sN=mem.get('strecke',0),bf=mem.get('bf','b');
-function strKopf(){$('#str').innerHTML=STR.map((x,i)=>`<button type="button" data-s="${i}" aria-pressed="${i===sN}">${x[0]}<br>→ ${x[1]}</button>`).join('');$('#bf').innerHTML=[['b','Beide Bahnhöfe'],['s','Nur Süd'],['k','Nur Kronau']].map(([k,n])=>`<button type="button" data-b="${k}" aria-pressed="${k===bf}">${n}</button>`).join('')}
-let sL=0;async function strecke(mehr){const nr=++sL,x=VB.sv,[,,hin,O]=STR[sN],B=bf==='b'?[BS.k,BS.s]:[BS[bf]],t=mehr&&x.I?.length?nachladen(x):0;x.laedt=true;if(!x.I)ergebnis('sv');
- const R=await Promise.allSettled(B.map(b=>plane(hin?b:O,hin?O:b,{um:1,n:6,t}).then(r=>r.I.map(v=>({...v,bh:b})))));if(nr!==sL)return;x.laedt=false;
- if(R.every(r=>r.status==='rejected')){x.fehler='Verbindungen sind gerade nicht abrufbar. Neuer Versuch in zwei Minuten.';x.t=Date.now();ergebnis('sv');return}
- const ende=Math.min(...R.filter(r=>r.value?.length).map(r=>Math.max(...r.value.map(v=>v.a))))+4*6e4,M=new Map;for(const v of R.flatMap(r=>r.value||[])){if(v.a>ende)continue;const o=M.get(v.tk),z={n:v.bh.k,t:hin?Z(v.V[0].scheduledStartTime):Z(v.V.at(-1).scheduledEndTime)};if(!o){M.set(v.tk,{...v,Hs:[z]});continue}o.Hs.push(z);if(hin?v.a<o.a:v.b>o.b)Object.assign(o,{...v,Hs:o.Hs})}
- let I=[...M.values()].map(v=>({...v,k:v.tk+(hin?v.V[0].scheduledStartTime:''),ab:B.length>1?`${hin?'ab':'bis'} ${v.Hs.sort((a,b)=>a.t-b.t).map(h=>v.Hs.length>1?`${h.n} ${uhr(h.t)}`:h.n).join(', ')}`:''}));
+const BS={id:D+'08215:1863',name:'Bad Schönborn-Kronau',p:[49.2196,8.6471]},KA={id:D+'08212:90',name:'Karlsruhe Hbf',p:[48.9935,8.4022]},HD={id:D+'08221:1160',name:'Heidelberg Hbf',p:[49.4039,8.6755]};
+const STR=[['Bad Schönborn','Karlsruhe',BS,KA],['Karlsruhe','Bad Schönborn',KA,BS],['Bad Schönborn','Heidelberg',BS,HD],['Heidelberg','Bad Schönborn',HD,BS]];let sN=mem.get('strecke',0);
+function strKopf(){$('#str').innerHTML=STR.map((x,i)=>`<button type="button" data-s="${i}" aria-pressed="${i===sN}">${x[0]}<br>→ ${x[1]}</button>`).join('')}
+let sL=0;async function strecke(mehr){const nr=++sL,x=VB.sv,[,,von,nach]=STR[sN],t=mehr&&x.I?.length?nachladen(x):0;let I;x.laedt=true;if(!x.I)ergebnis('sv');
+ try{I=(await plane(von,nach,{um:1,n:6,t})).I}catch{if(nr!==sL)return;x.laedt=false;x.fehler='Verbindungen sind gerade nicht abrufbar. Neuer Versuch in zwei Minuten.';x.t=Date.now();ergebnis('sv');return}
+ if(nr!==sL)return;x.laedt=false;I=[...new Map(I.map(v=>[v.tk,{...v,k:v.tk}])).values()];
  I=I.filter(v=>!v.um||!I.some(o=>o!==v&&o.um<v.um&&o.a>=v.a-6e4&&o.b<=v.b+6e4));uebernimm('sv',I,!!mehr);ergebnis('sv')}
 const neuStrecke=()=>{if(rv)routeWeg();VB.sv.I=null;strKopf();strecke()};
 $('#str').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){sN=+b.dataset.s;mem.set('strecke',sN);neuStrecke()}});
-$('#bf').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b){bf=b.dataset.b;mem.set('bf',bf);neuStrecke()}});
 
 // Route planen
 const ICH={ich:true,name:'Mein Standort'};let rVon=ICH,rNach=null,ziele=mem.get('ziele',[]),vor={von:[],nach:[]};

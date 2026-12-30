@@ -13,6 +13,7 @@ W = pathlib.Path(__file__).resolve().parent
 BILDER = W / 'bilder'; BILDER.mkdir(exist_ok=True)
 SEITE = (W.parent / 'dist/index.html').as_uri()
 CHROME = next(filter(None, map(shutil.which, ('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'))), None)
+KRONAU = 'de-DELFI_de:08215:1863'
 fehler = []
 
 def pruefe(name, ok, ist=''):
@@ -28,16 +29,17 @@ def seite(b, w, h, dunkel=False, standort=True):
     return p
 
 def durchlauf(b, name, w, h, dunkel, standort):
-    print(name); A.netz['da'] = True; p = seite(b, w, h, dunkel, standort); x = p.x
+    print(name); A.netz['da'] = True; A.log.clear(); p = seite(b, w, h, dunkel, standort); x = p.x
     bild = lambda n: p.screenshot(path=str(BILDER / f'{name}-{n}.png'))
+    fragt = lambda r, h: any(f"'{r}Place': ['{h}']" in l for l in A.log)
     klick = lambda s, ms=700: (p.click(s), p.wait_for_timeout(ms))
     pruefe('Karte zählt Fahrten', 'Fahrten auf der Karte' in x('#lage'), x('#lage')); bild('strecken')
     e = x('#svE'); pruefe('Strecke zeigt S3 und RE73', 'S3' in e and 'RE73' in e, e)
-    pruefe('S3 nennt beide Bahnhöfe', 'ab Kronau' in e and 'Süd' in e, e); pruefe('Ausfall wird gemeldet', 'fällt aus' in e, e)
+    pruefe('Strecke fragt nur Kronau ab', fragt('from', KRONAU) and not any('1862' in l for l in A.log) and not p.locator('#bf').count(), A.log); pruefe('Ausfall wird gemeldet', 'fällt aus' in e, e)
     klick('#svE [data-k] >> nth=0'); pruefe('Details klappen auf', 'Zwischenhalte' in x('#svE .vd'), ''); bild('strecke-offen')
     klick('#svE [data-f] >> nth=0'); pruefe('Fahrt mit allen Halten', 'nächster Halt Bad Schönborn Süd' in x('#fahrt') and 'Halt entfällt' in x('#fahrt'), x('#fahrt')); klick('#zu', 200)
     n = p.locator('#svE .v').count(); klick('#svE [data-mehr]'); pruefe('Spätere Verbindungen kommen dazu', p.locator('#svE .v').count() > n, n)
-    klick('[data-s="1"]'); pruefe('Rückrichtung', 'bis Kronau' in x('#svE'), x('#svE')); klick('[data-b=s]'); pruefe('Nur Süd ohne RE73', 'RE73' not in x('#svE') and 'S3' in x('#svE'), x('#svE'))
+    A.log.clear(); klick('[data-s="1"]'); e = x('#svE'); pruefe('Rückrichtung', fragt('to', KRONAU) and 'S3' in e and 'RE73' in e, e)
     klick('#tabs [data-t=ro]', 100); klick('#nach', 100); p.fill('#nach', 'Schloss Heidelberg'); p.wait_for_timeout(700)
     klick('#nachL button >> nth=-1', 1500); e = x('#roE')
     if standort: pruefe('Route vom Standort', 'Losgehen um' in e and 'am Ziel um' in e, e); pruefe('Knapper Umstieg markiert', 'Knapper Umstieg' in e, e)

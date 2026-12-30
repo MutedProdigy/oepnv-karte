@@ -44,7 +44,7 @@ Quelle: https://transitous.org/api/. Vor Änderungen am Abrufverhalten dort nach
 
 - Nur nicht kommerziell, und der Quellcode muss unter einer Open-Source-Lizenz veröffentlicht sein. Prototypen vorher sind erlaubt
 - Kontaktmöglichkeit auf der Webseite, gut sichtbarer Link auf die Quellenseite, OpenStreetMap nennen
-- Ab etwa 720 Anfragen in 24 Stunden an `/plan` soll man sich vorher abstimmen. Der Reiter „Strecken“ stellt mit beiden Bahnhöfen rund 60 pro Stunde, solange er sichtbar ist. Den Takt also nicht verkürzen
+- Ab etwa 720 Anfragen in 24 Stunden an `/plan` soll man sich vorher abstimmen. Der Reiter „Strecken“ stellt rund 30 pro Stunde, solange er sichtbar ist. Den Takt also nicht verkürzen
 
 ## Eigenheiten der Daten
 
@@ -53,8 +53,8 @@ Quelle: https://transitous.org/api/. Vor Änderungen am Abrufverhalten dort nach
 - Dieselbe Fahrt kommt manchmal aus zwei Quellen oder steht an zwei benachbarten Steigen. `bauen()` und `tafel()` entfernen das
 - S2 und S3 stehen teils zur selben Minute mit verschiedener Verspätung im Plan. Unter „Strecken“ bleiben sie bewusst getrennt
 - Ausgeblendet: Ruftaxi (ODM), Fernbus (COACH), Mitfahrgelegenheit, Flugzeug
-- Verbindungen Bad Schönborn: Die S3 hält in Süd und Kronau, der RE73 nur in Kronau. `strecke()` fragt beide Bahnhöfe ab und führt sie zusammen. Gezeigt wird nur der Zeitraum, den beide Antworten abdecken
-- Haltestellen-IDs: Süd `de:08215:1862`, Kronau `de:08215:1863`, Bruchsal `de:08215:1856`, Karlsruhe Hbf `de:08212:90`, Heidelberg Hbf `de:08221:1160`, jeweils mit Vorsatz `de-DELFI_`. Ändert sich eine, greifen Koordinaten oder Namenssuche
+- Verbindungen Bad Schönborn: `strecke()` fragt nur den Bahnhof Kronau ab, dort halten S2, S3 und RE73. Bad Schönborn Süd braucht Cons nicht (30.12.2026)
+- Haltestellen-IDs: Kronau `de:08215:1863`, Bruchsal `de:08215:1856`, Karlsruhe Hbf `de:08212:90`, Heidelberg Hbf `de:08221:1160`, jeweils mit Vorsatz `de-DELFI_`. Ändert sich eine, greifen Koordinaten oder Namenssuche
 - Fahrzeugpositionen, Abfahrten und Meldungen sind fremder Text: vor dem Einsetzen immer `esc()`
 
 ## Geht nicht oder fehlt

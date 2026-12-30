@@ -38,7 +38,7 @@ def times():
     return dict(stopTimes=[e('SUBURBAN','S3','Heidelberg, Hauptbahnhof',240,5,col='fddd04',id='S3x'),e('SUBURBAN','S2','Karlsruhe Hauptbahnhof',900,0,tr='2',col='1575c5'),e('SUBURBAN','S3','Karlsruhe Hauptbahnhof',900,0,tr='2',col='fddd04'),e('BUS','133','Östringen <b>x</b>',1500,0,False,''),e('SUBURBAN','S3','Mannheim Hbf',2000,0,c=True,col='fddd04'),e('TRAM','S11','S11 Ittersbach Rathaus',300,2,id='zz',col='00975f'),e('TRAM','S11','S11 Ittersbach Rathaus',420,2,id='zz',col='00975f'),e('SUBURBAN','S3','Germersheim',5000,14,col='fddd04')])
 def msg(t,lines,h='<p><strong>Linie(n):</strong> 3<br />Ersatz&uuml;bergang</p><script>alert(1)</script>',**k): return dict(id=t,timestamps=dict(creation=iso(-9999),validity=[k or dict({'from':iso(-9999)},isOpenEnd=True)]),infoLinks=[dict(subtitle=t,htmlText=h)],affected=dict(lines=[dict(number=l) for l in lines]))
 KV=dict(infos=dict(current=[msg('Daxlanden: Ersatzverkehr',['3']),msg('Baden-Baden: Umleitung',['201','X45']),msg('Weingarten: Umleitung',['590','599'],**{'from':iso(-99),'to':iso(9e5)})]))
-SUED=(49.1998,8.6418);KRON=(49.2196,8.6471);PL={'de-DELFI_de:08215:1862':('Bad Schönborn Süd',SUED),'de-DELFI_de:08215:1863':('Bad Schönborn-Kronau',KRON),'de-DELFI_de:08212:90':('Karlsruhe Hauptbahnhof',(48.9935,8.4022)),'de-DELFI_de:08221:1160':('Heidelberg, Hauptbahnhof',(49.4039,8.6755))}
+KRON=(49.2196,8.6471);PL={'de-DELFI_de:08215:1863':('Bad Schönborn-Kronau',KRON),'de-DELFI_de:08212:90':('Karlsruhe Hauptbahnhof',(48.9935,8.4022)),'de-DELFI_de:08221:1160':('Heidelberg, Hauptbahnhof',(49.4039,8.6755))}
 def leg(m,n,A,B,s,e,delay=0,rt=True,id=None,tr='2',col=None,c=False):
     a=dict(name=A[0],lat=A[1][0],lon=A[1][1]);b=dict(name=B[0],lat=B[1][0],lon=B[1][1])
     if id: a.update(track=tr,scheduledTrack='2',cancelled=False); b.update(track='7',scheduledTrack='7',cancelled=False)
@@ -53,10 +53,9 @@ def plan(q):
     if 'time' in q: off=(D.datetime.strptime(q['time'][0][:19],'%Y-%m-%dT%H:%M:%S').replace(tzinfo=U)-D.datetime.now(U)).total_seconds()
     I=[]
     if A[0]!='START' and B[0]!='END':
-        kr='Kronau' in A[0]+B[0]; o=0 if kr else 180
         for i in range(3):
-            I.append([leg('SUBURBAN','S3',A,B,off+600+i*1800+o,off+2500+i*1800,1 if i==0 else 0,True,f's3{i}{round(off,-2)}',col='fddd04',tr='1' if i==1 else '2',c=i==2)])
-            if kr: I.append([leg('REGIONAL_RAIL','RE73 (15995)',A,B,off+1500+i*1800,off+2900+i*1800,0,True,f're{i}{round(off,-2)}',col='ff2e17')])
+            I.append([leg('SUBURBAN','S3',A,B,off+600+i*1800,off+2500+i*1800,1 if i==0 else 0,True,f's3{i}{round(off,-2)}',col='fddd04',tr='1' if i==1 else '2',c=i==2)])
+            I.append([leg('REGIONAL_RAIL','RE73 (15995)',A,B,off+1500+i*1800,off+2900+i*1800,0,True,f're{i}{round(off,-2)}',col='ff2e17')])
         I.append([leg('REGIONAL_RAIL','S31',A,('Bruchsal',(49.125,8.59)),off+500,off+1000,0,False,'x1',col='009993'),leg('REGIONAL_RAIL','S32',('Bruchsal',(49.125,8.59)),B,off+1300,off+2950,0,True,'x2',col='009993')])
     else:
         K=('Bad Schönborn-Kronau',KRON);H2=('Heidelberg, Hauptbahnhof',(49.4039,8.6755));Alt=('Heidelberg, Altstadt',(49.412,8.71))
