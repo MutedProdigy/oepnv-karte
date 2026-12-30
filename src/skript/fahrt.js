@@ -1,6 +1,5 @@
 // Einzelne Fahrt
 async function fahrt(id, hin) {
-  if (hw && hin) hw.fort = true;
   wahl = id;
   trip = null;
   alleHalte = false;
@@ -10,6 +9,9 @@ async function fahrt(id, hin) {
   b.innerHTML = '<p>Fahrt wird geladen</p>';
   $('aside').scrollTop = 0;
   bald();
+  // Linienwege merken sich, dass die Karte danach zur Übersicht zurück muss
+  if (hw && hin) hw.fort = true;
+  folge(true);
   try {
     const j = await hol(T + 'v6/trip?tripId=' + enc(id) + '&language=de');
     if (wahl !== id) return;
@@ -83,6 +85,7 @@ function haltZeile(h, klasse) {
 function fahrtZeigen() {
   const n = Date.now(), H = stationen(), c = farbe(trip.routeColor, gruppe(trip.mode));
   const nx = H.findIndex((h) => zeit(h) >= n && !h.cancelled), vorbei = nx < 0 ? H.length : nx;
+  if (nx < 0 && folgt) folge(false);
   // Ohne „frühere Halte“ beginnt die Liste beim zuletzt passierten Halt
   const ab = alleHalte ? 0 : Math.max(0, Math.min(vorbei - 1, H.length - 2));
   const halteListe = H.slice(ab).map((h, k) => haltZeile(h, k + ab < vorbei ? 'weg' : k + ab === nx ? 'da' : ''));
@@ -90,17 +93,24 @@ function fahrtZeigen() {
   $('#fahrt').style.setProperty('--c', c);
   $('#fahrt').innerHTML = [
     `<div class="kp">${schild(nameVon(trip.mode, trip), c)}<h2>${esc(trip.tripTo?.name || trip.to.name)}</h2>`,
+    '</div><div class="kk"><button class="kn" id="folgen" type="button">Folgen</button>',
     '<button class="kn" id="zu" type="button">Schließen</button></div>',
     `<p>${fahrtStand(H, nx)}</p>`,
     ...meldungen,
     `<ol>${halteListe.join('')}</ol>`,
-    ab > 0 ? `<p><button class="kn" id="frueher" type="button">${ab} frühere Halte zeigen</button></p>` : '',
+    ab > 0
+      ? `<p><button class="kn" id="frueher" type="button">${
+        ab > 1 ? ab + ' frühere Halte' : 'Früheren Halt'
+      } zeigen</button></p>`
+      : '',
     `<p><small>${esc(trip.agencyName || '')}</small></p>`,
   ].join('');
+  folgenKnopf();
 }
 
 const zu = () => {
   wahl = trip = null;
+  folge(false);
   alleHalte = false;
   weg.clearLayers();
   $('#fahrt').hidden = true;
@@ -114,6 +124,7 @@ const zu = () => {
 
 $('#fahrt').addEventListener('click', (e) => {
   if (e.target.id === 'zu') zu();
+  if (e.target.id === 'folgen') folge(!folgt);
   if (e.target.id === 'frueher') {
     alleHalte = true;
     fahrtZeigen();

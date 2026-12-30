@@ -6,6 +6,12 @@ const $ = (s) => document.querySelector(s),
   esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'),
   enc = encodeURIComponent;
 
+// Setzt den Inhalt nur, wenn er sich ändert. Sonst verlieren Knöpfe beim Auffrischen den Fokus und angefangene Klicks
+const inhalt = (q, html) => {
+  const e = $(q);
+  if (e.zuletzt !== html) e.innerHTML = e.zuletzt = html;
+};
+
 // Merkt sich Einstellungen im Browser. Ohne Speicher (privater Modus) läuft die Seite trotzdem
 const mem = {
   get(k, d) {

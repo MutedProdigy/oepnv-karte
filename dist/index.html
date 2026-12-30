@@ -1152,6 +1152,22 @@ small {
   overflow-wrap: anywhere;
 }
 
+#fahrt .kk {
+  display: flex;
+  gap: 8px;
+  padding: 10px 14px 4px;
+}
+
+#fahrt .kk .kn {
+  flex: 1;
+  text-align: center;
+}
+
+#folgen[aria-pressed=true] {
+  background: var(--gr);
+  color: var(--ongr);
+}
+
 #fahrt p {
   margin: 6px 14px;
 }
@@ -1585,6 +1601,12 @@ const $ = (s) => document.querySelector(s),
   esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'),
   enc = encodeURIComponent;
 
+// Setzt den Inhalt nur, wenn er sich ändert. Sonst verlieren Knöpfe beim Auffrischen den Fokus und angefangene Klicks
+const inhalt = (q, html) => {
+  const e = $(q);
+  if (e.zuletzt !== html) e.innerHTML = e.zuletzt = html;
+};
+
 // Merkt sich Einstellungen im Browser. Ohne Speicher (privater Modus) läuft die Seite trotzdem
 const mem = {
   get(k, d) {
@@ -1857,7 +1879,7 @@ const rechteck = (b) => [
 ];
 
 async function fahrzeuge() {
-  const k = rechteck(karte.getBounds().pad(.12)), t = Date.now(), pr = genau();
+  const k = rechteck(ladeBereich(.12)), t = Date.now(), pr = genau();
   if (k[0] >= k[2] || k[1] >= k[3]) return;
   const zeit = (d) => new Date(t + d).toISOString();
   // Der Dienst liefert Abfahrten nur bis zur vorletzten vollen Minute vor endTime. In der Nahansicht reicht der Zeitraum
@@ -1884,6 +1906,7 @@ async function fahrzeuge() {
   }
   zaehlen();
   zeichnen();
+  folgenKnopf();
   if (nurOffen && nurOffen === nur && !nurSichtbar()) nurFehlt();
 }
 
@@ -1972,20 +1995,22 @@ function zaehlen() {
     ? sp + ' <span class="lang">mindestens</span><span class="kurz">ab</span> 3 min zu spät'
     : 'Keine Verspätung ab 3 min';
   if (stand) {
-    $('#lage').innerHTML = `${Z.length || 'Keine'} ${Z.length > 1 ? 'Fahrten' : 'Fahrt'}${wo}`;
-    $('#stand').innerHTML = `${verspaetet}, ${uhr(stand)} Uhr${fehler ? '. ' + esc(fehler) : ''}`;
+    inhalt('#lage', `${Z.length || 'Keine'} ${Z.length > 1 ? 'Fahrten' : 'Fahrt'}${wo}`);
+    inhalt('#stand', `${verspaetet}, ${uhr(stand)} Uhr${fehler ? '. ' + esc(fehler) : ''}`);
   } else {
-    $('#lage').innerHTML = esc(fehler || 'Fahrten werden geladen');
-    $('#stand').innerHTML = fehler
-      ? 'Neuer Versuch in einer Minute'
-      : '<span class="lang">Verbindung wird aufgebaut</span>';
+    inhalt('#lage', esc(fehler || 'Fahrten werden geladen'));
+    inhalt(
+      '#stand',
+      fehler ? 'Neuer Versuch in einer Minute' : '<span class="lang">Verbindung wird aufgebaut</span>',
+    );
   }
-  $('#arten').innerHTML = Object.entries(ART).map(([k, [name, c]]) => {
+  const arten = Object.entries(ART).map(([k, [name, c]]) => {
     // Verkehrsmittel, die auf dieser Zoomstufe nicht geladen sind, bekommen einen Strich statt einer Null
     const zahl = STUFEN[stufe()].includes(k) || hw?.T ? S.filter((x) => x.v.g === k).length : '–';
     return `<button type="button" data-a="${k}" aria-pressed="${!aus.includes(k)}">` +
       `<b><i style="--c:${c}"></i>${zahl}</b>${name}</button>`;
-  }).join('');
+  });
+  inhalt('#arten', arten.join(''));
 }
 
 function zeichnen() {
@@ -2149,17 +2174,21 @@ karte.on('move resize', bald).on('zoomanim', () => cv.style.opacity = 0).on('zoo
 
 let warte;
 
+function nachladenPruefen() {
+  const s = rechteck(karte.getBounds()), k = geladen?.k;
+  if (
+    !k || Date.now() - geladen.t > 65e3 || genau() > geladen.pr || artLaden() !== geladen.art ||
+    s[0] < k[0] - 1e-4 || s[1] < k[1] - 1e-4 || s[2] > k[2] + 1e-4 || s[3] > k[3] + 1e-4
+  ) fahrzeuge();
+  haltLaden();
+}
+
 karte.on('moveend', () => {
   zaehlen();
   clearTimeout(warte);
-  warte = setTimeout(() => {
-    const s = rechteck(karte.getBounds()), k = geladen?.k;
-    if (
-      !k || Date.now() - geladen.t > 6e4 || genau() > geladen.pr || artLaden() !== geladen.art ||
-      s[0] < k[0] - 1e-4 || s[1] < k[1] - 1e-4 || s[2] > k[2] + 1e-4 || s[3] > k[3] + 1e-4
-    ) fahrzeuge();
-    haltLaden();
-  }, 700);
+  // Beim Folgen bewegt sich die Karte jede Sekunde, da gäbe es keine Pause zum Abwarten
+  if (folgt) nachladenPruefen();
+  else warte = setTimeout(nachladenPruefen, 700);
 });
 
 // Nächstgelegenes Zeichen aus L zum Punkt q, höchstens r Pixel entfernt
@@ -2210,7 +2239,7 @@ let hB = null;
 
 async function haltLaden() {
   if (karte.getZoom() < 13.5 || hB?.contains(karte.getBounds())) return;
-  const b = hB = karte.getBounds().pad(.3);
+  const b = hB = ladeBereich(.3);
   try {
     const L = await stops(b.getSouth(), b.getWest(), b.getNorth(), b.getEast());
     if (hB === b) {
@@ -2224,7 +2253,6 @@ async function haltLaden() {
 
 // Einzelne Fahrt
 async function fahrt(id, hin) {
-  if (hw && hin) hw.fort = true;
   wahl = id;
   trip = null;
   alleHalte = false;
@@ -2234,6 +2262,9 @@ async function fahrt(id, hin) {
   b.innerHTML = '<p>Fahrt wird geladen</p>';
   $('aside').scrollTop = 0;
   bald();
+  // Linienwege merken sich, dass die Karte danach zur Übersicht zurück muss
+  if (hw && hin) hw.fort = true;
+  folge(true);
   try {
     const j = await hol(T + 'v6/trip?tripId=' + enc(id) + '&language=de');
     if (wahl !== id) return;
@@ -2307,6 +2338,7 @@ function haltZeile(h, klasse) {
 function fahrtZeigen() {
   const n = Date.now(), H = stationen(), c = farbe(trip.routeColor, gruppe(trip.mode));
   const nx = H.findIndex((h) => zeit(h) >= n && !h.cancelled), vorbei = nx < 0 ? H.length : nx;
+  if (nx < 0 && folgt) folge(false);
   // Ohne „frühere Halte“ beginnt die Liste beim zuletzt passierten Halt
   const ab = alleHalte ? 0 : Math.max(0, Math.min(vorbei - 1, H.length - 2));
   const halteListe = H.slice(ab).map((h, k) => haltZeile(h, k + ab < vorbei ? 'weg' : k + ab === nx ? 'da' : ''));
@@ -2314,17 +2346,24 @@ function fahrtZeigen() {
   $('#fahrt').style.setProperty('--c', c);
   $('#fahrt').innerHTML = [
     `<div class="kp">${schild(nameVon(trip.mode, trip), c)}<h2>${esc(trip.tripTo?.name || trip.to.name)}</h2>`,
+    '</div><div class="kk"><button class="kn" id="folgen" type="button">Folgen</button>',
     '<button class="kn" id="zu" type="button">Schließen</button></div>',
     `<p>${fahrtStand(H, nx)}</p>`,
     ...meldungen,
     `<ol>${halteListe.join('')}</ol>`,
-    ab > 0 ? `<p><button class="kn" id="frueher" type="button">${ab} frühere Halte zeigen</button></p>` : '',
+    ab > 0
+      ? `<p><button class="kn" id="frueher" type="button">${
+        ab > 1 ? ab + ' frühere Halte' : 'Früheren Halt'
+      } zeigen</button></p>`
+      : '',
     `<p><small>${esc(trip.agencyName || '')}</small></p>`,
   ].join('');
+  folgenKnopf();
 }
 
 const zu = () => {
   wahl = trip = null;
+  folge(false);
   alleHalte = false;
   weg.clearLayers();
   $('#fahrt').hidden = true;
@@ -2338,11 +2377,74 @@ const zu = () => {
 
 $('#fahrt').addEventListener('click', (e) => {
   if (e.target.id === 'zu') zu();
+  if (e.target.id === 'folgen') folge(!folgt);
   if (e.target.id === 'frueher') {
     alleHalte = true;
     fahrtZeigen();
   }
 });
+
+// Folgen: Die Karte bleibt auf dem gewählten Fahrzeug, bis sie verschoben oder die Fahrt geschlossen wird
+let folgt = false, zoomLaeuft = false, folgtHinweis = true;
+
+karte.on('zoomstart', () => {
+  zoomLaeuft = true;
+}).on('zoomend', () => {
+  zoomLaeuft = false;
+});
+
+const fahrzeugWahl = () => F.find((v) => v.id === wahl);
+
+function folge(an) {
+  folgt = an && Boolean(fahrzeugWahl());
+  // Fingerzoom, Mausrad und Doppeltippen halten dabei die Mitte fest, sonst zielen sie auf Finger und Mauszeiger
+  for (const o of ['touchZoom', 'scrollWheelZoom', 'doubleClickZoom']) karte.options[o] = folgt ? 'center' : true;
+  if (folgt) {
+    // Aus Linienwegen heraus geht es beim Schließen zurück zur Übersicht
+    if (hw) hw.fort = true;
+    if (folgtHinweis) sag('Karte folgt, bis sie verschoben wird', 4e3);
+    folgtHinweis = false;
+    folgeSchritt();
+  }
+  folgenKnopf();
+}
+
+function folgenKnopf() {
+  const k = $('#folgen');
+  if (!k) return;
+  k.hidden = !folgt && !fahrzeugWahl();
+  k.setAttribute('aria-pressed', folgt);
+}
+
+// Läuft jede Sekunde: schiebt die Karte gleichmäßig nach. Fehlt das Fahrzeug kurz in den Daten, wartet sie
+function folgeSchritt() {
+  const v = folgt && !zoomLaeuft && !zoomt && fahrzeugWahl();
+  if (!v) return;
+  const p = ort(v, Date.now()).p, groesse = karte.getSize();
+  const weg = karte.latLngToContainerPoint(p).distanceTo(groesse.divideBy(2));
+  if (weg < 1) return;
+  const ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches || weg > Math.max(groesse.x, groesse.y);
+  karte.panTo(p, ruhig ? { animate: false } : { animate: true, duration: weg > 60 ? .5 : 1, easeLinearity: 1 });
+}
+
+karte.on('dragstart', () => folgt && folge(false));
+
+$('#map').addEventListener('keydown', (e) => {
+  if (folgt && e.key.startsWith('Arrow')) folge(false);
+}, { capture: true });
+
+// Bereich, für den geladen wird: der Ausschnitt mit Rand. Beim Folgen kommt dazu, wo er in 35 und 70 Sekunden liegt.
+// Sonst müsste ein schneller Zug alle paar Sekunden nachladen
+function ladeBereich(rand) {
+  const b = karte.getBounds(), v = folgt && fahrzeugWahl();
+  if (!v) return b.pad(rand);
+  const alle = L.latLngBounds(b.getSouthWest(), b.getNorthEast()), m = b.getCenter();
+  for (const s of [35e3, 70e3]) {
+    const p = ort(v, Date.now() + s).p, dy = p[0] - m.lat, dx = p[1] - m.lng;
+    alle.extend([b.getSouth() + dy, b.getWest() + dx]).extend([b.getNorth() + dy, b.getEast() + dx]);
+  }
+  return alle.pad(.08);
+}
 
 // Restzeiten: Elemente mit data-r (Zeitpunkt) laufen von selbst weiter, auch wenn gerade nichts neu geladen wird
 const rest = (t) => {
@@ -3564,6 +3666,7 @@ $('#ort').addEventListener('click', () => {
 
 karte.on('locationfound', async (e) => {
   hand++;
+  folge(false);
   sag('');
   ich?.remove();
   ich = L.circleMarker(e.latlng, {
@@ -3636,6 +3739,7 @@ takt();
 setInterval(() => {
   if (!document.hidden) {
     zeichnen();
+    folgeSchritt();
     restzeiten();
   }
 }, 1000);

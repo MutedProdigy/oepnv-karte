@@ -76,6 +76,7 @@ $('#ort').addEventListener('click', () => {
 
 karte.on('locationfound', async (e) => {
   hand++;
+  folge(false);
   sag('');
   ich?.remove();
   ich = L.circleMarker(e.latlng, {
@@ -148,6 +149,7 @@ takt();
 setInterval(() => {
   if (!document.hidden) {
     zeichnen();
+    folgeSchritt();
     restzeiten();
   }
 }, 1000);

@@ -56,7 +56,7 @@ const rechteck = (b) => [
 ];
 
 async function fahrzeuge() {
-  const k = rechteck(karte.getBounds().pad(.12)), t = Date.now(), pr = genau();
+  const k = rechteck(ladeBereich(.12)), t = Date.now(), pr = genau();
   if (k[0] >= k[2] || k[1] >= k[3]) return;
   const zeit = (d) => new Date(t + d).toISOString();
   // Der Dienst liefert Abfahrten nur bis zur vorletzten vollen Minute vor endTime. In der Nahansicht reicht der Zeitraum
@@ -83,6 +83,7 @@ async function fahrzeuge() {
   }
   zaehlen();
   zeichnen();
+  folgenKnopf();
   if (nurOffen && nurOffen === nur && !nurSichtbar()) nurFehlt();
 }
 
@@ -171,20 +172,22 @@ function zaehlen() {
     ? sp + ' <span class="lang">mindestens</span><span class="kurz">ab</span> 3 min zu spät'
     : 'Keine Verspätung ab 3 min';
   if (stand) {
-    $('#lage').innerHTML = `${Z.length || 'Keine'} ${Z.length > 1 ? 'Fahrten' : 'Fahrt'}${wo}`;
-    $('#stand').innerHTML = `${verspaetet}, ${uhr(stand)} Uhr${fehler ? '. ' + esc(fehler) : ''}`;
+    inhalt('#lage', `${Z.length || 'Keine'} ${Z.length > 1 ? 'Fahrten' : 'Fahrt'}${wo}`);
+    inhalt('#stand', `${verspaetet}, ${uhr(stand)} Uhr${fehler ? '. ' + esc(fehler) : ''}`);
   } else {
-    $('#lage').innerHTML = esc(fehler || 'Fahrten werden geladen');
-    $('#stand').innerHTML = fehler
-      ? 'Neuer Versuch in einer Minute'
-      : '<span class="lang">Verbindung wird aufgebaut</span>';
+    inhalt('#lage', esc(fehler || 'Fahrten werden geladen'));
+    inhalt(
+      '#stand',
+      fehler ? 'Neuer Versuch in einer Minute' : '<span class="lang">Verbindung wird aufgebaut</span>',
+    );
   }
-  $('#arten').innerHTML = Object.entries(ART).map(([k, [name, c]]) => {
+  const arten = Object.entries(ART).map(([k, [name, c]]) => {
     // Verkehrsmittel, die auf dieser Zoomstufe nicht geladen sind, bekommen einen Strich statt einer Null
     const zahl = STUFEN[stufe()].includes(k) || hw?.T ? S.filter((x) => x.v.g === k).length : '–';
     return `<button type="button" data-a="${k}" aria-pressed="${!aus.includes(k)}">` +
       `<b><i style="--c:${c}"></i>${zahl}</b>${name}</button>`;
-  }).join('');
+  });
+  inhalt('#arten', arten.join(''));
 }
 
 function zeichnen() {
@@ -348,17 +351,21 @@ karte.on('move resize', bald).on('zoomanim', () => cv.style.opacity = 0).on('zoo
 
 let warte;
 
+function nachladenPruefen() {
+  const s = rechteck(karte.getBounds()), k = geladen?.k;
+  if (
+    !k || Date.now() - geladen.t > 65e3 || genau() > geladen.pr || artLaden() !== geladen.art ||
+    s[0] < k[0] - 1e-4 || s[1] < k[1] - 1e-4 || s[2] > k[2] + 1e-4 || s[3] > k[3] + 1e-4
+  ) fahrzeuge();
+  haltLaden();
+}
+
 karte.on('moveend', () => {
   zaehlen();
   clearTimeout(warte);
-  warte = setTimeout(() => {
-    const s = rechteck(karte.getBounds()), k = geladen?.k;
-    if (
-      !k || Date.now() - geladen.t > 6e4 || genau() > geladen.pr || artLaden() !== geladen.art ||
-      s[0] < k[0] - 1e-4 || s[1] < k[1] - 1e-4 || s[2] > k[2] + 1e-4 || s[3] > k[3] + 1e-4
-    ) fahrzeuge();
-    haltLaden();
-  }, 700);
+  // Beim Folgen bewegt sich die Karte jede Sekunde, da gäbe es keine Pause zum Abwarten
+  if (folgt) nachladenPruefen();
+  else warte = setTimeout(nachladenPruefen, 700);
 });
 
 // Nächstgelegenes Zeichen aus L zum Punkt q, höchstens r Pixel entfernt
@@ -409,7 +416,7 @@ let hB = null;
 
 async function haltLaden() {
   if (karte.getZoom() < 13.5 || hB?.contains(karte.getBounds())) return;
-  const b = hB = karte.getBounds().pad(.3);
+  const b = hB = ladeBereich(.3);
   try {
     const L = await stops(b.getSouth(), b.getWest(), b.getNorth(), b.getEast());
     if (hB === b) {

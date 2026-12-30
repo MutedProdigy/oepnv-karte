@@ -14,6 +14,7 @@ SKRIPTE = (
     'skript/karte.js',
     'skript/fahrzeuge.js',
     'skript/fahrt.js',
+    'skript/folgen.js',
     'skript/abfahrten.js',
     'skript/linienwege.js',
     'skript/verbindungen.js',

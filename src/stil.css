@@ -473,6 +473,22 @@ small {
   overflow-wrap: anywhere;
 }
 
+#fahrt .kk {
+  display: flex;
+  gap: 8px;
+  padding: 10px 14px 4px;
+}
+
+#fahrt .kk .kn {
+  flex: 1;
+  text-align: center;
+}
+
+#folgen[aria-pressed=true] {
+  background: var(--gr);
+  color: var(--ongr);
+}
+
 #fahrt p {
   margin: 6px 14px;
 }

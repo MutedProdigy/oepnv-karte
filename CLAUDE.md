@@ -9,7 +9,7 @@ Autoverkehr ist ausdrücklich nicht gewünscht. Sprache von Oberfläche und Code
 - `src/index.html`: Markup. Drei Marken füllt das Bau-Skript: `<!--LEAFLET-->`, `/*STIL*/`, `/*SKRIPT*/`
 - `src/stil.css`: Gestaltung, nach Bereichen gegliedert
 - `src/skript/`: das Skript in Teilen. `build.py` setzt sie in fester Reihenfolge zu einem gemeinsamen Block zusammen, es sind keine Module: Was ein Teil auf oberster Ebene anlegt, sehen alle. Neue Teile in `SKRIPTE` eintragen
-  - `grundlagen.js` Adressen, Speicher, Abruf, Namen und Zeiten, `karte.js` Leaflet, `fahrzeuge.js` gemeinsamer Zustand, Fahrzeuge und Haltestellen auf der Karte, `fahrt.js` einzelne Fahrt
+  - `grundlagen.js` Adressen, Speicher, Abruf, Namen und Zeiten, `karte.js` Leaflet, `fahrzeuge.js` gemeinsamer Zustand, Fahrzeuge und Haltestellen auf der Karte, `fahrt.js` einzelne Fahrt, `folgen.js` Karte folgt dem Fahrzeug
   - `abfahrten.js`, `linienwege.js`, `verbindungen.js` (mit „Strecken“), `route.js`, `bedienung.js` Reiter, Filter, Standort, Takt und Start
 - `src/grenze.js`: Umriss Deutschlands samt Küstengewässern (BKG VG250, auf 200 m vereinfacht). Nicht von Hand ändern, `python3 werkzeug/grenze.py` erzeugt sie neu. Die Quelle muss in der Fußzeile stehen bleiben (dl-de/by-2-0)
 - `vendor/`: Leaflet 1.9.4 und Schrift Istok Web, beides wird eingebettet
@@ -99,6 +99,8 @@ Quelle: https://transitous.org/api/. Vor Änderungen am Abrufverhalten dort nach
 - Restzeiten stehen in `data-r` und laufen über `restzeiten()` jede Sekunde weiter. Nie nur beim Laden ausrechnen
 - Auffrischen und „Spätere Verbindungen“ unter „Route“ beziehen sich auf `VB.ro.frage`, die abgeschickte Suche, nicht auf das Formular
 - Ein Fehlabruf darf brauchbare Angaben nicht löschen, sondern nur einen Hinweis ergänzen
+- Folgen: Beim Antippen eines Fahrzeugs bleibt die Karte auf ihm, `folgeSchritt()` schiebt sie jede Sekunde nach. Ziehen beendet es, Zoomen nicht (`touchZoom` und Verwandte stehen dann auf `center`). `ladeBereich()` lädt mit, wo das Fahrzeug in 70 s ist. Gemessen bei einem ICE mit 200 km/h: ein Abruf pro Minute, höchstens 9 px neben der Mitte
+- Während des Folgens gibt es jede Sekunde ein `moveend`. Was daran hängt, muss billig sein und darf Knöpfe nicht neu erzeugen (`inhalt()`)
 - Kartensprünge immer über `springe()`: Leaflet verwirft sie sonst, solange eine Zoom-Animation läuft
 - Antworten können nach einem Reiterwechsel oder nach Verschieben der Karte ankommen (`offen`, `hand`). Dann nichts zeichnen oder verschieben
 
