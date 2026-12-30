@@ -9,7 +9,8 @@ Autoverkehr ist ausdrücklich nicht gewünscht. Sprache von Oberfläche und Code
 - `src/index.html`: Markup, CSS und das ganze Skript. Drei Marken füllt das Bau-Skript: `<!--LEAFLET-->`, `/*FONTS*/`, `/*KREIS*/`
 - `src/kreise.js`: Kreisgrenzen (BKG, vereinfacht) als Tausendstelgrad ab 8° Ost, 48° Nord
 - `vendor/`: Leaflet 1.9.4 und Schrift Istok Web, beides wird eingebettet
-- `dist/index.html`: Ergebnis, nicht von Hand ändern. `dist/webseite.zip` ist dasselbe zum Hochladen
+- `dist/index.html`: Ergebnis, nicht von Hand ändern. `dist/webseite.zip` ist dasselbe als ZIP
+- `.github/workflows/seite.yml`: baut bei jedem Push auf `main` und veröffentlicht auf GitHub Pages
 - `tests/`: `attrappe.py` baut die Antworten der Dienste nach, `test_seite.py` bedient die Seite
 
 ## Befehle
@@ -64,11 +65,19 @@ Quelle: https://transitous.org/api/. Vor Änderungen am Abrufverhalten dort nach
 
 ## Offen
 
-1. `KONTAKT` in `src/index.html` ist leer. Vor dem Veröffentlichen mit einer Adresse von Cons füllen, vorher fragen
-2. Seite online stellen (https), damit der Standort am Handy geht. Mit Cons klären, wo
-3. Quellcode öffentlich ablegen, sobald die Seite online ist (Bedingung von Transitous)
-4. Die Logik lief mit echten Daten, die fertige Oberfläche bisher nur mit Attrappen. Einmal in einem echten Browser und am Handy durchgehen
-5. Stoßzeit prüfen: Getestet wurde nur abends mit 456 Fahrten
+1. Erster Push nach https://github.com/MutedProdigy/oepnv-karte (öffentlich), damit sind Quellcode und Seite online. Danach unter https://mutedprodigy.github.io/oepnv-karte/
+2. Am echten Handy durchgehen, vor allem den Standort. Am Rechner und in Handygröße lief die Oberfläche am 30.12.2026 mit echten Daten
+3. Stoßzeit prüfen: Getestet wurde nur abends mit 456 Fahrten und am 30.12.2026 früh (Ferien) mit rund 300
+4. Fahrtansicht zeigt das Fahrziel vom ersten Halt, z. B. „Speyer Hbf“ bei einer S3 nach Karlsruhe. `/trip` liefert das so, `tripTo` stimmt
+5. Ortssuche unter „Route“ bevorzugt die Region zu wenig: „Kronau“ bringt zuerst Pullenreuth, und Enter nimmt den ersten Treffer
+6. Beim Reiterwechsel bleibt die Scrollposition stehen und verdeckt die ersten Einträge
+7. „Knapper Umstieg“ warnt auch bei sechs Minuten Umstieg, weil im Fußweg der Quelle vermutlich schon eine Mindestumsteigezeit steckt
+8. Beim Öffnen wird die gewählte Strecke zweimal abgefragt (`tab('sv')` und `runde()`)
+
+## Entscheidungen (30.12.2026)
+
+- Hosting: GitHub Pages, Konto MutedProdigy. Kontakt auf der Seite sind die GitHub-Issues, keine E-Mail-Adresse
+- Commits in diesem Repository laufen über die anonyme GitHub-Adresse (`git config user.email`, nur hier eingestellt)
 
 ## Regeln
 

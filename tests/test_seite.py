@@ -51,6 +51,7 @@ def durchlauf(b, name, w, h, dunkel, standort):
     p.fill('#suche', 'Kronau'); p.wait_for_timeout(700); klick('#treffer button', 900); pruefe('Haltestelle gewechselt', x('#hname') == 'Kronau Ortsmitte', x('#hname')); bild('abfahrten')
     klick('#tabs [data-t=st]', 200); klick('#st summary >> nth=0', 200); e = x('#st'); pruefe('Störungen gefiltert und bereinigt', 'Daxlanden' in e and 'Baden-Baden' not in e and 'alert' not in e, e)
     p.fill('#nur', 's31'); p.wait_for_timeout(1200); pruefe('Linienfilter', '1 Fahrt der Linie S31' in x('#lage'), x('#lage'))
+    pruefe('Quellcode, Kontakt und Datenquellen verlinkt', all(p.locator(f'footer a[href="{u}"]').count() for u in ('https://github.com/MutedProdigy/oepnv-karte', 'https://github.com/MutedProdigy/oepnv-karte/issues', 'https://transitous.org/sources/')))
     pruefe('Kein Querscrollen', p.evaluate('document.documentElement.scrollWidth-innerWidth') <= 0); pruefe('Keine Skriptfehler', not p.fehl, p.fehl); p.context.close()
 
 with sync_playwright() as pw:

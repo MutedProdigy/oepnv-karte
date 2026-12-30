@@ -122,12 +122,11 @@ footer{padding:16px 14px 28px;font-size:14px;color:var(--mut)}footer p{margin:0 
 <footer>
 <p>Positionen sind aus Fahrplan und gemeldeter Verspätung berechnet, nicht per GPS gemessen. Blasse Zeichen fahren ohne Echtzeitdaten nach Plan. Ruftaxis und Fernbusse fehlen.</p>
 <p>Fahrten und Abfahrten: <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous und seine Datenquellen</a>, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>. Störungen: KVV. Karte und Kreisgrenzen: © BKG, Grenzen vereinfacht.</p>
-<p>Diese Seite ist quelloffen unter MIT-Lizenz und nicht kommerziell.<span id="kontakt"></span></p>
+<p>Diese Seite ist nicht kommerziell und quelloffen unter MIT-Lizenz, <a href="https://github.com/MutedProdigy/oepnv-karte" target="_blank" rel="noopener">Quellcode auf GitHub</a>. Kontakt und Fehler melden: <a href="https://github.com/MutedProdigy/oepnv-karte/issues" target="_blank" rel="noopener">GitHub-Issues</a>.</p>
 </footer>
 </aside>
 <script>
 {
-const KONTAKT=''; // vor dem Veröffentlichen eine E-Mail-Adresse eintragen, Transitous verlangt das
 const T='https://api.transitous.org/api/',D='de-DELFI_de:',KVV='https://projekte.kvv-efa.de/sl3-alone/XML_ADDINFO_REQUEST?outputFormat=rapidJSON&filterPublicationStatus=current';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),enc=encodeURIComponent;
 const mem={get(k,d){try{return JSON.parse(localStorage.getItem('oepnv-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('oepnv-'+k,JSON.stringify(v))}catch{}}};
@@ -327,7 +326,6 @@ let nT,hu;const sag=(t,ms=6e3)=>{clearTimeout(hu);$('#hinweis').textContent=t;hu
 let ich;$('#ort').addEventListener('click',()=>{sag('Standort wird gesucht',12e3);karte.locate({timeout:1e4})});
 karte.on('locationfound',async e=>{sag('');ich?.remove();ich=L.circleMarker(e.latlng,{radius:8,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(karte);karte.setView(e.latlng,15);const{lat:a,lng:o}=e.latlng;try{const n=(await stops(a-.012,o-.018,a+.012,o+.018)).sort((x,y)=>km(x.p,[a,o])-km(y.p,[a,o]))[0];if(n){tab('ab');setze(n)}else sag('Keine Haltestelle im Umkreis von gut einem Kilometer.')}catch{sag('Haltestellen sind gerade nicht abrufbar.')}}).on('locationerror',e=>sag(e.code===1?'Der Browser hat den Standort nicht freigegeben.':'Standort nicht verfügbar. Er braucht meist eine https-Adresse.'));
 karte.on('contextmenu',e=>{setzNach({name:'Punkt auf der Karte',p:[e.latlng.lat,e.latlng.lng]})});
-if(KONTAKT)$('#kontakt').textContent=' Kontakt: '+KONTAKT;
 
 const runde=()=>{if(document.hidden)return;fahrzeuge();if(offen==='ab')tafel();if(offen==='sv'&&!VB.sv.mehr&&Date.now()-VB.sv.t>11e4)strecke();if(offen==='ro'&&VB.ro.I&&!VB.ro.mehr&&$('#wz').value==='jetzt'&&Date.now()-VB.ro.t>11e4)suche(true);if(trip){const id=wahl;hol(T+'v6/trip?tripId='+enc(id)+'&language=de').then(j=>{if(wahl===id){trip=j.legs[0];fahrtZeigen()}}).catch(()=>{})}if(Date.now()-mT>6e5)stoerungen()};
 setInterval(runde,6e4);setInterval(()=>{if(!document.hidden)zeichnen()},1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-stand>5e4)runde()});
