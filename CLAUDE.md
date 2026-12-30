@@ -56,27 +56,23 @@ Quelle: https://transitous.org/api/. Vor Änderungen am Abrufverhalten dort nach
 - Ausgeblendet: Ruftaxi (ODM), Fernbus (COACH), Mitfahrgelegenheit, Flugzeug
 - Verbindungen Bad Schönborn: `strecke()` fragt nur den Bahnhof Kronau ab, dort halten S2, S3 und RE73. Bad Schönborn Süd braucht Cons nicht (30.12.2026)
 - Haltestellen-IDs: Kronau `de:08215:1863`, Bruchsal `de:08215:1856`, Karlsruhe Hbf `de:08212:90`, Heidelberg Hbf `de:08221:1160`, jeweils mit Vorsatz `de-DELFI_`. Ändert sich eine, greifen Koordinaten oder Namenssuche
+- `/trip` nennt als `headsign` das Fahrziel vom ersten Halt („Speyer Hbf“ bei einer S3 Germersheim–Karlsruhe). Die Fahrtansicht zeigt deshalb `tripTo`
+- Ortssuche: Die Koordinate gehört in `place`, `placeBias` ist nur die Gewichtung (3)
+- Fußwege beim Umstieg enthalten eine Mindestumsteigezeit (5 min für 60 m). `knapp()` rechnet deshalb mit dem Weg in Metern, nicht mit der Dauer
 - Fahrzeugpositionen, Abfahrten und Meldungen sind fremder Text: vor dem Einsetzen immer `esc()`
 
 ## Geht nicht oder fehlt
 
 - Störungen von VRN und rnv: Die EFA des VRN blockiert Abrufe aus dem Browser, die landesweite EFA-BW enthält deren Meldungen nicht. Die Seite verlinkt nur dorthin
-- Standort: Browser geben ihn nur auf https oder localhost sicher frei
+- Standort: Browser geben ihn nur auf https oder localhost sicher frei. Auf der Online-Seite klappt er an Cons' Handy (30.12.2026)
 
 ## Offen
 
-1. Erster Push nach https://github.com/MutedProdigy/oepnv-karte (öffentlich), damit sind Quellcode und Seite online. Danach unter https://mutedprodigy.github.io/oepnv-karte/
-2. Am echten Handy durchgehen, vor allem den Standort. Am Rechner und in Handygröße lief die Oberfläche am 30.12.2026 mit echten Daten
-3. Stoßzeit prüfen: Getestet wurde nur abends mit 456 Fahrten und am 30.12.2026 früh (Ferien) mit rund 300
-4. Fahrtansicht zeigt das Fahrziel vom ersten Halt, z. B. „Speyer Hbf“ bei einer S3 nach Karlsruhe. `/trip` liefert das so, `tripTo` stimmt
-5. Ortssuche unter „Route“ bevorzugt die Region zu wenig: „Kronau“ bringt zuerst Pullenreuth, und Enter nimmt den ersten Treffer
-6. Beim Reiterwechsel bleibt die Scrollposition stehen und verdeckt die ersten Einträge
-7. „Knapper Umstieg“ warnt auch bei sechs Minuten Umstieg, weil im Fußweg der Quelle vermutlich schon eine Mindestumsteigezeit steckt
-8. Beim Öffnen wird die gewählte Strecke zweimal abgefragt (`tab('sv')` und `runde()`)
+1. Stoßzeit prüfen: Getestet wurde nur abends mit 456 Fahrten und am 30.12.2026 früh (Ferien) mit rund 300
 
 ## Entscheidungen (30.12.2026)
 
-- Hosting: GitHub Pages, Konto MutedProdigy. Kontakt auf der Seite sind die GitHub-Issues, keine E-Mail-Adresse
+- Online seit 30.12.2026: https://mutedprodigy.github.io/oepnv-karte/, Quellcode https://github.com/MutedProdigy/oepnv-karte (GitHub Pages, jeder Push auf `main` veröffentlicht). Kontakt auf der Seite sind die GitHub-Issues, keine E-Mail-Adresse
 - Commits in diesem Repository laufen über die anonyme GitHub-Adresse (`git config user.email`, nur hier eingestellt)
 
 ## Regeln

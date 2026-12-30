@@ -31,7 +31,7 @@ def trips():
 def st(name,la,lo,arr,delay,tr='1',c=False): return dict(name=name,lat=la,lon=lo,arrival=iso(arr),departure=iso(arr+30),scheduledArrival=iso(arr-delay*60),scheduledDeparture=iso(arr+30-delay*60),track=tr,scheduledTrack='1',cancelled=c)
 def trip():
     S=[st('Karlsruhe Hbf',48.9935,8.402,-1500,0),st('Karlsruhe-Durlach',49.002,8.46,-1200,2),st('Weingarten (Baden)',49.059,8.521,-700,4,'1b'),st('Bruchsal',49.1249,8.5903,-120,5),st('Ubstadt-Weiher',49.165,8.62,60,5,'1',True),st('Bad Schönborn Süd',49.1998,8.6418,180,5),st('Bad Schönborn-Kronau',49.2196,8.6471,360,5),st('Heidelberg, Hauptbahnhof',49.4039,8.6755,1500,4)]
-    return dict(legs=[dict(mode='SUBURBAN',**{'from':S[0]},to=S[-1],intermediateStops=S[1:-1],headsign='Heidelberg, Hauptbahnhof',routeColor='fddd04',displayName='S3',agencyName='DB Regio AG Mitte Region Südwest',realTime=True,cancelled=False,legGeometry=dict(points=enc([(s['lat'],s['lon']) for s in S],6),precision=6))])
+    return dict(legs=[dict(mode='SUBURBAN',**{'from':S[0]},to=S[-1],intermediateStops=S[1:-1],headsign='Weingarten Hbf',tripTo=S[-1],routeColor='fddd04',displayName='S3',agencyName='DB Regio AG Mitte Region Südwest',realTime=True,cancelled=False,legGeometry=dict(points=enc([(s['lat'],s['lon']) for s in S],6),precision=6))])
 def times():
     def e(m,n,h,dep,delay,rt=True,tr='1',c=False,col=None,id=None):
         p=st('X',49.1,8.6,dep-30,delay,tr,c); return dict(place=p,mode=m,realTime=rt,headsign=h,displayName=n,routeColor=col,tripId=id or n+h+str(dep),cancelled=c)
@@ -60,8 +60,8 @@ def plan(q):
     else:
         K=('Bad Schönborn-Kronau',KRON);H2=('Heidelberg, Hauptbahnhof',(49.4039,8.6755));Alt=('Heidelberg, Altstadt',(49.412,8.71))
         for i in range(2):
-            b=off+300+i*1800
-            I.append([leg('WALK','',A,K,b,b+540),leg('REGIONAL_RAIL','RE73 (15968)',K,H2,b+540,b+1400,0,True,f'p{i}{round(off,-2)}',col='ff2e17'),leg('WALK','',H2,H2,b+1400,b+1520),leg('SUBURBAN','S7',H2,Alt,b+1580,b+1900,0,i>0,f'q{i}',col='f79837'),leg('WALK','',Alt,B,b+1900,b+2800)])
+            b=off+300+i*1800; w,um=((120,180),(300,360))[i]
+            I.append([leg('WALK','',A,K,b,b+540),leg('REGIONAL_RAIL','RE73 (15968)',K,H2,b+540,b+1400,0,True,f'p{i}{round(off,-2)}',col='ff2e17'),{**leg('WALK','',H2,H2,b+1400,b+1400+w),'distance':(130,62)[i]},leg('SUBURBAN','S7',H2,Alt,b+1400+um,b+1900,0,i>0,f'q{i}',col='f79837'),leg('WALK','',Alt,B,b+1900,b+2800)])
     return dict(itineraries=[dict(id=str(n),duration=0,startTime=l[0]['startTime'],endTime=l[-1]['endTime'],transfers=len([x for x in l if 'tripId' in x])-1,legs=l) for n,l in enumerate(I)],direct=[])
 netz={'da':True}; H={'Access-Control-Allow-Origin':'*'}; log=[]
 def route(r):
