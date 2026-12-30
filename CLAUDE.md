@@ -69,11 +69,14 @@ Quelle: https://transitous.org/api/. Vor Änderungen am Abrufverhalten dort nach
 
 ## Linienwege einer Haltestelle
 
-Wunsch von Cons (30.12.2026): Haltestelle antippen und sofort sehen, wohin man kommt. Ausgelöst durch Tippen auf der Karte, gemerkte Haltestellen, Suche und den Knopf „Linienwege“, nicht durch „In meiner Nähe“.
+Wunsch von Cons (30.12.2026): Haltestelle antippen und sofort sehen, wohin man von dort generell kommt, unabhängig von der Uhrzeit. Ausgelöst durch Tippen auf der Karte, gemerkte Haltestellen, Suche und den Knopf „Linienwege“, nicht durch „In meiner Nähe“.
 
-- `wege()` holt die Abfahrten der nächsten Stunde (mindestens 24) und lädt je Linie und Endpunkten eine Fahrt über `/trip`, höchstens vier gleichzeitig. Fahren beide Richtungen, gilt eine Fahrt für den ganzen Weg, sonst wird an der Haltestelle abgeschnitten. `wegDa` merkt sich geladene Wege, bis die Seite neu lädt
-- Menge: Kronau 9 bis 10 Wege mit rund 60 KB, Karlsruhe Hbf 32 bis 35 Wege mit rund 260 KB. Beim Herauszoomen kommt der normale Fahrzeugabruf dazu
-- Fernzüge fehlen, ebenso Linien, die in der nächsten Stunde nicht fahren. Auf gemeinsamen Strecken sieht man nur die oberste Farbe
+- `linienAb()` holt alle Abfahrten eines Werktags (`stoptimes` mit `window=86400`), und zwar des ersten Dienstags in 7 bis 13 Tagen ab 4 Uhr. Gibt es dafür keinen Fahrplan, gelten die nächsten 24 Stunden
+- `wege()` lädt je Linie die längste Fahrt zuerst über `/trip`, höchstens vier Linien gleichzeitig. Varianten, deren Enden schon auf einem geladenen Weg liegen, entfallen. Fahren beide Richtungen, gilt eine Fahrt für den ganzen Weg, sonst wird an der Haltestelle abgeschnitten. `tagDa` und `wegDa` merken sich alles, bis die Seite neu lädt
+- Fahrzeuge: `wegFahrten()` zeigt alle, die auf einer dieser Linien und höchstens 300 m vom Weg unterwegs sind
+- Menge: Kronau 9 Linien, 16 Fahrten, rund 135 KB. Karlsruhe Hbf 41 Linien, 54 Fahrten, rund 870 KB und 4,6 s bei sechsfach gebremstem Prozessor. Beim Herauszoomen kommt oft der normale Fahrzeugabruf dazu
+- Nicht dabei: Fernzüge, Ziele mit Umstieg, reine Wochenendlinien (in Kronau RE40). Fällt der Dienstag in Ferien, fehlen Schulbusse (133). Baustellen an diesem Tag wirken sich aus. Auf gemeinsamen Strecken sieht man nur die oberste Farbe
+- Verworfen: `/v6/stop` nennt alle Linien ohne Weg, `experimental/map/routes` liefert 1,6 MB und nur Wegstücke im Ausschnitt
 
 ## Geht nicht oder fehlt
 

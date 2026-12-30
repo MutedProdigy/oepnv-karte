@@ -169,7 +169,7 @@ async function fahrzeuge(){
  const b=karte.getBounds().pad(.12),k=[Math.max(b.getSouth(),KASTEN[0][0]),Math.max(b.getWest(),KASTEN[0][1]),Math.min(b.getNorth(),KASTEN[1][0]),Math.min(b.getEast(),KASTEN[1][1])];if(k[0]>=k[2]||k[1]>=k[3])return;
  const t=Date.now(),I=d=>new Date(t+d).toISOString(),z=Math.max(11,Math.floor(karte.getZoom())),pr=genau();geladen={k,t,pr};
  try{const j=await hol(`${T}v6/map/trips?zoom=${z}&min=${k[0].toFixed(4)},${k[1].toFixed(4)}&max=${k[2].toFixed(4)},${k[3].toFixed(4)}&startTime=${I(-15e3)}&endTime=${I(75e3)}&precision=${pr}`);
-  if(geladen.t!==t)return;F=bauen(j,pr);stand=Date.now();fehler=''}
+  if(geladen.t!==t)return;F=bauen(j,pr);if(hw?.T)wegFahrten();stand=Date.now();fehler=''}
  catch(e){if(geladen.t!==t)return;fehler=e.message.startsWith('HTTP')?'Datenquelle antwortet mit '+e.message:'Datenquelle nicht erreichbar'}
  zaehlen();zeichnen()}
 function bauen(j,pr){const M=new Map,n=Date.now();
@@ -186,7 +186,7 @@ function ort(v,t){let s=v.S[0];for(const x of v.S){s=x;if(t<=x.b)break}
  const A=s.p[i-1],B=s.p[i]||A,l=(s.w[i]??0)-s.w[i-1],f=l>0?(d-s.w[i-1])/l:0;
  return{p:[A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f],r:l>0?Math.atan2(-(B[0]-A[0])*1.53,B[1]-A[1]):null,v:Math.max(0,min(t<s.a?s.a:s.b,t<s.a?s.sa:s.sb)),h:q<=0||q>=1,nach:s.nach}}
 function zaehlen(){const b=karte.getBounds(),t=Date.now(),S=F.filter(v=>!hw?.T||hw.T.has(v.id)).map(v=>({v,o:ort(v,t)})).filter(x=>b.contains(x.o.p)),Z=S.filter(x=>passt(x.v)),sp=Z.filter(x=>x.v.rt&&x.o.v>=3).length;
- $('#lage').innerHTML=!stand?esc(fehler||'Fahrten werden geladen'):`${Z.length||'Keine'} ${Z.length>1?'Fahrten':'Fahrt'}${nur?' der Linie '+esc(nur.toUpperCase()):`<span class="lang"> ${hw?.T?'über diese Haltestelle':'auf der Karte'}</span>`}`;
+ $('#lage').innerHTML=!stand?esc(fehler||'Fahrten werden geladen'):`${Z.length||'Keine'} ${Z.length>1?'Fahrten':'Fahrt'}${nur?' der Linie '+esc(nur.toUpperCase()):`<span class="lang"> ${hw?.T?'auf diesen Linien':'auf der Karte'}</span>`}`;
  $('#stand').innerHTML=!stand?(fehler?'Neuer Versuch in einer Minute':'<span class="lang">Verbindung wird aufgebaut</span>'):`${sp?sp+' <span class="lang">mindestens</span><span class="kurz">ab</span> 3 min zu spät':'Keine Verspätung ab 3 min'}, ${uhr(stand)} Uhr${fehler?'. '+esc(fehler):''}`;
  $('#arten').innerHTML=Object.entries(ART).map(([k,[n,c]])=>`<button type="button" data-a="${k}" aria-pressed="${!aus.includes(k)}"><b><i style="--c:${c}"></i>${S.filter(x=>x.v.g===k).length}</b>${n}</button>`).join('')}
 function zeichnen(){const g=karte.getSize(),d=Math.min(devicePixelRatio||1,2.5),z=karte.getZoom(),t=Date.now();
@@ -253,26 +253,35 @@ let sT;$('#suche').addEventListener('input',e=>{clearTimeout(sT);const q=e.targe
  funde=[...new Map(g.map(x=>[x.name,x])).values()].slice(0,7).map(x=>({id:x.id,name:x.name,p:[x.lat,x.lon],o:(x.areas||[]).find(a=>a.default)?.name}));$('#treffer').innerHTML=funde.length?funde.map((f,i)=>`<button type="button" data-i="${i}">${esc(f.name)}${f.o&&!f.name.includes(f.o)?` <small>${esc(f.o)}</small>`:''}</button>`).join(''):'<p class="leer">Keine Haltestelle in der Region gefunden.</p>'}catch{$('#treffer').innerHTML='<p class="leer">Die Suche ist gerade nicht erreichbar.</p>'}},350)});
 let funde=[];$('#treffer').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){const f=funde[b.dataset.i];setze(f);karte.setView(f.p,Math.max(14,karte.getZoom()),{animate:false});wege(hier)}});
 
-// Linienwege: wohin man ab einer Haltestelle kommt. Aus den Abfahrten der nächsten Stunde wird je Linie und Endpunkten eine Fahrt geladen.
+// Linienwege: wohin man ab einer Haltestelle grundsätzlich kommt. Grundlage sind alle Abfahrten eines Werktags (Dienstag in ein bis zwei Wochen,
+// damit Wochenende, Feiertage und kurze Ferien selten stören). Je Linie wird die längste Fahrt zuerst geladen, Kurzfahrten auf demselben Weg entfallen.
 // Fahren beide Richtungen, gilt der ganze Weg, sonst nur der Teil ab hier. Ohne Fernzüge
-const wegDa=new Map,WR={bus:0,tram:1,bahn:2},RAHMEN=[[48.7,8],[49.75,9.3]],kurz=n=>n.replace('Hauptbahnhof','Hbf').replace(/,/g,'');
+const wegDa=new Map,tagDa=new Map,WR={bus:0,tram:1,bahn:2},RAHMEN=[[48.7,8],[49.75,9.3]],kurz=n=>n.replace('Hauptbahnhof','Hbf').replace(/,/g,'');
 const stehtNoch=x=>x?.nach&&karte.getZoom()===x.nach[1]&&karte.getCenter().distanceTo(x.nach[0])<50;
 const wegLinie=w=>{const b=w.g==='bahn'?4.5:3;L.polyline(w.p,{color:'#fff',weight:b+2.5,opacity:.8,interactive:false}).addTo(weg);L.polyline(w.p,{color:w.c,weight:b,interactive:false}).addTo(weg)};
 const wegeMalen=()=>{weg.clearLayers();hw.W.sort((a,b)=>WR[a.g]-WR[b.g]).forEach(wegLinie);bald()};
 function wegeZu(zurueck){const x=hw;hw=null;if(!wahl)weg.clearLayers();$('#lw').setAttribute('aria-pressed',false);sag('');zaehlen();bald();if(zurueck&&stehtNoch(x))karte.setView(...x.blick)}
+// Alle Abfahrten eines Werktags, gebündelt: je Linie eine Liste ihrer Varianten (Linie und Endpunkte), die längste zuerst
+async function linienAb(h){let K=tagDa.get(h.id);if(K)return K;const t=new Date;t.setDate(t.getDate()+7);while(t.getDay()!==2)t.setDate(t.getDate()+1);t.setHours(4,0,0,0);
+ const q=async z=>(await hol(`${T}v6/stoptimes?stopId=${enc(h.id)}&n=24&window=86400&radius=250&language=de&withAlerts=false${z}`)).stopTimes||[];let S=await q('&time='+enc(t.toISOString())),ersatz=!S.length;if(ersatz)S=await q('');K=new Map;
+ for(const e of S){const g=gruppe(e.mode);if(!g||g==='fern'||e.cancelled||e.tripCancelled)continue;const n=linie(e.displayName||e.routeShortName),A=e.tripFrom,B=e.tripTo,a=A?.name||'',b=B?.name||e.headsign||'',k=[a,b].sort().join('|');
+  if(!K.has(n))K.set(n,new Map);const V=K.get(n),o=V.get(k);if(!o)V.set(k,{id:e.tripId,n,g,a,b,c:farbe(e.routeColor,g),o:[e.place.lat,e.place.lon],w:A?.lat&&B?.lat?km([A.lat,A.lon],[B.lat,B.lon]):0});else if(o.b!==b)o.beide=true}
+ K=[...K.values()].map(V=>[...V.values()].sort((a,b)=>b.w-a.w));K.ersatz=ersatz;if(K.length)tagDa.set(h.id,K);return K}
+// Fahrzeuge, die gerade auf einem der gezeigten Wege unterwegs sind: gleiche Linie und höchstens 300 m vom Weg
+const amWeg=(o,p)=>p.some((b,i)=>{if(!i)return false;const a=p[i-1],x=(b[1]-a[1])*72.6,y=(b[0]-a[0])*111.2,u=(o[1]-a[1])*72.6,v=(o[0]-a[0])*111.2,f=Math.max(0,Math.min(1,(u*x+v*y)/(x*x+y*y||1)));return Math.hypot(u-f*x,v-f*y)<.3});
+function wegFahrten(){if(!hw?.W.length)return;const t=Date.now();hw.T=new Set(F.filter(v=>{const N=v.n.split('/'),W=hw.W.filter(w=>N.includes(w.n));if(!W.length)return false;const o=ort(v,t).p;return W.some(w=>amWeg(o,w.p))}).map(v=>v.id))}
 async function wege(h){if(wahl)zu();const x=hw={h,W:[],T:null,blick:stehtNoch(hw)?hw.blick:[karte.getCenter(),karte.getZoom()]};weg.clearLayers();$('#lw').setAttribute('aria-pressed',true);bald();sag('Linienwege werden geladen',3e4);
- const K=new Map;try{for(const e of(await hol(`${T}v6/stoptimes?stopId=${enc(h.id)}&n=24&window=3600&radius=250&language=de&withAlerts=false`)).stopTimes||[]){const g=gruppe(e.mode);if(!g||g==='fern'||aus.includes(g)||e.cancelled||e.tripCancelled)continue;
-  (x.T||=new Set).add(e.tripId);const n=linie(e.displayName||e.routeShortName),a=e.tripFrom?.name||'',b=e.tripTo?.name||e.headsign||'',k=[n,...[a,b].sort()].join('|'),o=K.get(k);if(!o)K.set(k,{id:e.tripId,n,g,a,b,c:farbe(e.routeColor,g),o:[e.place.lat,e.place.lon]});else if(o.b!==b)o.beide=true}}
- catch{if(hw===x){wegeZu();sag('Linienwege sind gerade nicht abrufbar.')}return}
- if(hw!==x)return;zaehlen();bald();const Q=[...K.values()];let i=0;
- const lade=async()=>{while(i<Q.length&&hw===x){const w=Q[i++],k=[w.n,w.a,w.b].join('|');try{let d=wegDa.get(k)||w.beide&&wegDa.get([w.n,w.b,w.a].join('|'));
+ let K;try{K=await linienAb(h)}catch{if(hw===x){wegeZu();sag('Linienwege sind gerade nicht abrufbar.')}return}
+ if(hw!==x)return;const Q=K.map(V=>V.filter(v=>!aus.includes(v.g))).filter(V=>V.length);let i=0;
+ const lade=async()=>{while(i<Q.length&&hw===x){const da=[];for(const v of Q[i++]){if(da.some(d=>d.has(v.b)&&(!v.beide||d.has(v.a))))continue;
+  const w={...v},k=[w.n,w.a,w.b].join('|');try{let d=wegDa.get(k)||w.beide&&wegDa.get([w.n,w.b,w.a].join('|'));
   if(!d){const l=(await hol(T+'v6/trip?tripId='+enc(w.id)+'&language=de')).legs[0];d={p:dek(l.legGeometry.points,l.legGeometry.precision||6),H:[l.from,...l.intermediateStops||[],l.to].map(s=>({n:s.name,p:[s.lat,s.lon]}))};wegDa.set(k,d)}
   if(hw!==x)return;w.p=d.p;w.H=d.H;
   if(!w.beide){const j=d.H.reduce((m,s,i)=>km(s.p,w.o)<km(d.H[m].p,w.o)?i:m,0),f=j/Math.max(1,d.H.length-1);let q=0,m=1e9;d.p.forEach((p,i)=>{const e=km(p,w.o)+Math.abs(i/d.p.length-f)/2;if(e<m){m=e;q=i}});w.p=d.p.slice(q);w.H=d.H.slice(j)}
-  if(w.p.length>1){w.E=(w.beide?[w.H[0],w.H.at(-1)]:[w.H.at(-1)]).filter(e=>km(e.p,h.p)>.3);x.W.push(w);if(!wahl){wegLinie(w);bald()}}}catch{}}};
+  if(w.p.length>1){da.push(new Set(w.H.map(h=>h.n)));w.E=(w.beide?[w.H[0],w.H.at(-1)]:[w.H.at(-1)]).filter(e=>km(e.p,h.p)>.3);x.W.push(w);if(!wahl){wegLinie(w);bald()}}}catch{}}}};
  await Promise.all([lade(),lade(),lade(),lade()]);if(hw!==x)return;
- if(!x.W.length){wegeZu();sag(Q.length?'Linienwege sind gerade nicht abrufbar.':'Hier fährt in nächster Zeit nichts.');return}
- const n=new Set(x.W.map(w=>w.n)).size;sag(`${n} ${n>1?'Linien':'Linie'} ab hier`,3e3);if(wahl)hw.fort=true;else{wegeMalen();wegePassen(x)}}
+ if(!x.W.length){wegeZu();sag(Q.length?'Linienwege sind gerade nicht abrufbar.':'Hier fährt nichts.');return}
+ const n=new Set(x.W.map(w=>w.n)).size;wegFahrten();zaehlen();sag(`${n} ${n>1?'Linien':'Linie'} ab hier${K.ersatz?'':' (Werktag)'}`,4e3);if(wahl)hw.fort=true;else{wegeMalen();wegePassen(x)}}
 // Kartenausschnitt so, dass alle Wege in der Region zu sehen sind
 function wegePassen(x){const h=x.h;x.fort=false;if(!x.W.length)return;
  let[s,w,o,r]=[h.p[0],h.p[1],h.p[0],h.p[1]];for(const v of x.W)for(const[a,b]of v.p)if(a>RAHMEN[0][0]&&a<RAHMEN[1][0]&&b>RAHMEN[0][1]&&b<RAHMEN[1][1]){s=Math.min(s,a);o=Math.max(o,a);w=Math.min(w,b);r=Math.max(r,b)}

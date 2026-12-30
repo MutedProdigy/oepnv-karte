@@ -6,6 +6,8 @@ Bilder landen in tests/bilder/. Nimmt ein installiertes Chrome oder Chromium,
 sonst vorher:  .venv/bin/playwright install chromium
 """
 import pathlib, re, shutil, sys
+from datetime import datetime, timezone
+from urllib.parse import parse_qs, urlparse
 from playwright.sync_api import sync_playwright
 import attrappe as A
 
@@ -68,11 +70,14 @@ def durchlauf(b, name, w, h, dunkel, standort):
     A.log.clear(); klick('#favs button >> nth=0', 1800); n = len(wege()); s = texte()
     pruefe('Haltestelle zeigt Linienwege', an() and 2 <= n <= 6 and {'Heidelberg Hbf', 'Bad Schönborn-Kronau'} <= s, (n, s))
     pruefe('Hin- und Rückrichtung nur einmal geladen', any('S3x' in l for l in wege()) and not any('S3Karlsruhe' in l for l in wege()), wege())
+    q = [parse_qs(urlparse(l).query) for l in A.log if 'window=86400' in l]; d = datetime.fromisoformat(q[0]['time'][0].replace('Z', '+00:00')) if q else None
+    pruefe('Linienwege gelten für einen Werktag', len(q) == 1 and d.weekday() == 1 and 6 <= (d - datetime.now(timezone.utc)).days <= 13, q)
+    pruefe('Kurzfahrt auf demselben Weg entfällt', not any('S3Bruchsal' in l for l in wege()), wege())
     pruefe('Einfache Richtung nur ab hier', 'Östringen' in s and 'Mingolsheim West' not in s, s)
-    pruefe('Nur Fahrzeuge dieser Haltestelle', re.match(r'1 Fahrt\b', x('#lage')), x('#lage')); bild('linienwege')
+    pruefe('Nur Fahrzeuge auf diesen Linien', re.match(r'1 Fahrt\b', x('#lage')), x('#lage')); bild('linienwege')
     klick('#tafel [data-t] >> nth=0', 1200); klick('#zu', 1200); s = texte(); pruefe('Linienwege nach Einzelfahrt wieder da', an() and 'Heidelberg Hbf' in s, s)
     klick('#lw', 900); pruefe('Linienwege ausgeblendet', not an() and 'Heidelberg Hbf' not in texte() and re.match(r'\d\d+ Fahrten', x('#lage')), x('#lage'))
-    A.log.clear(); klick('#lw', 1500); pruefe('Linienwege aus dem Zwischenspeicher', an() and not wege(), wege()); klick('#tabs [data-t=sv]', 300); pruefe('Reiterwechsel blendet sie aus', not an()); klick('#tabs [data-t=ab]', 300)
+    A.log.clear(); klick('#lw', 1500); pruefe('Linienwege aus dem Zwischenspeicher', an() and not wege() and not any('window' in l for l in A.log), A.log); klick('#tabs [data-t=sv]', 300); pruefe('Reiterwechsel blendet sie aus', not an()); klick('#tabs [data-t=ab]', 300)
     p.fill('#suche', 'Kronau'); p.wait_for_timeout(700); klick('#treffer button', 900); pruefe('Haltestelle gewechselt', x('#hname') == 'Kronau Ortsmitte', x('#hname')); bild('abfahrten')
     klick('#tabs [data-t=st]', 200); klick('#st summary >> nth=0', 200); e = x('#st'); pruefe('Störungen gefiltert und bereinigt', 'Daxlanden' in e and 'Baden-Baden' not in e and 'alert' not in e, e)
     p.fill('#nur', 's31'); p.wait_for_timeout(1200); pruefe('Linienfilter', '1 Fahrt der Linie S31' in x('#lage'), x('#lage'))
