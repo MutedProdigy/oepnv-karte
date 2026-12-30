@@ -138,5 +138,6 @@ Zum Nachstellen: `map/trips`, `stoptimes` und `plan` liefern auch für künftige
 
 - Nach Änderungen bauen und Tests laufen lassen
 - Dieses Repository ist öffentlich: keine Namen, Wohnorte oder andere persönliche Angaben in Dateien und Commit-Nachrichten
+- Tests müssen auch auf langsamen Rechnern bestehen, sonst blockieren sie die Veröffentlichung. Neue Tests mit `taskset -c 0` auf einem Kern gegenprüfen. Fehlertexte stehen am Ablauf bei GitHub, auch ohne Anmeldung
 - Skript und Stil mit `deno fmt` umbrechen. Lange HTML-Bausteine in kleine benannte Funktionen aufteilen
 - Veröffentlichen, pushen oder Daten nach außen geben nur auf ausdrücklichen Wunsch

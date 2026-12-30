@@ -1,4 +1,5 @@
 """Gemeinsames für die Tests: Browser finden, Seite mit nachgebauten Daten öffnen, einzelne Fälle ausführen."""
+import os
 import pathlib
 import shutil
 import sys
@@ -51,7 +52,16 @@ class Lauf:
             p.goto(self.seite)
             p.wait_for_timeout(900)
             p.klick = lambda q, ms=400: (p.click(q), p.wait_for_timeout(ms))
-            p.vor = lambda sek: (p.clock.run_for(sek * 1000), p.wait_for_timeout(300))
+
+            def vor(sek):
+                """Stellt die Uhr in Schritten von 5 s vor. In einem Zug wäre sie auf langsamen Rechnern schon viel weiter,
+                bevor die Antwort auf einen Abruf da ist."""
+                while sek > 0:
+                    p.clock.run_for(min(sek, 5) * 1000)
+                    p.wait_for_timeout(100)
+                    sek -= 5
+                p.wait_for_timeout(200)
+            p.vor = vor
             return p
         return auf
 
@@ -68,7 +78,10 @@ class Lauf:
                     print('  ok     ' + name)
                 except Exception as e:
                     fehler += 1
-                    print(f'  FEHLER {name} -> {type(e).__name__} {str(e)[:400]!r}')
+                    text = f'{name} -> {type(e).__name__} {str(e)[:400]!r}'
+                    print('  FEHLER ' + text)
+                    if os.environ.get('GITHUB_ACTIONS'):   # erscheint am Ablauf, lesbar ohne Anmeldung
+                        print(f'::error::{text}')
                 for c, _ in offen:
                     c.close()
             b.close()

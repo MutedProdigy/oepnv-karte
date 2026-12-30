@@ -5,7 +5,7 @@ Ausführen:   python3 build.py && .venv/bin/python tests/test_seite.py
 Bilder landen in tests/bilder/. Nimmt ein installiertes Chrome oder Chromium,
 sonst vorher:  .venv/bin/playwright install chromium
 """
-import pathlib, re, sys
+import os, pathlib, re, sys
 from datetime import datetime, timezone
 from urllib.parse import parse_qs, urlparse
 from playwright.sync_api import sync_playwright
@@ -21,6 +21,7 @@ fehler = []
 def pruefe(name, ok, ist=''):
     print(('  ok     ' if ok else '  FEHLER ') + name + ('' if ok else f' -> {ist}'))
     if not ok: fehler.append(name)
+    if not ok and os.environ.get('GITHUB_ACTIONS'): print(f'::error::{name} -> {str(ist)[:400]!r}')   # lesbar ohne Anmeldung
 
 def seite(b, w, h, dunkel=False, standort=True):
     c = b.new_context(viewport=dict(width=w, height=h), device_scale_factor=1.5, color_scheme='dark' if dunkel else 'light', locale='de-DE',
@@ -60,7 +61,7 @@ def durchlauf(b, name, w, h, dunkel, standort):
     if standort: pruefe('Route vom Standort', 'Losgehen um' in e and 'am Ziel um' in e, e); pruefe('Nur der knappe Umstieg wird markiert', e.count('Knapper Umstieg, 3 min für 130 m Weg') == e.count('Knapper Umstieg') == 1, e)
     else:
         pruefe('Hinweis ohne Standort', 'nicht freigegeben' in e, e); p.fill('#von', 'Kronau'); p.wait_for_timeout(700); klick('#vonL button >> nth=0', 1200); pruefe('Route ab Haltestelle', 'S7' in x('#roE'), x('#roE'))
-    bild('route'); p.select_option('#wz', 'an'); klick('#rf .hb', 900); pruefe('Ankunftszeit wird übergeben', 'arriveBy' in A.log[-1], A.log[-1])
+    bild('route'); p.select_option('#wz', 'an'); A.log.clear(); klick('#rf .hb', 900); pruefe('Ankunftszeit wird übergeben', any('arriveBy' in l for l in A.log), A.log)
     klick('#tausch'); pruefe('Start und Ziel getauscht', p.input_value('#von') == 'Schloss Heidelberg', p.input_value('#von'))
     pruefe('Ortssuche bevorzugt die Region', all(re.search(r'place=49\.\d+,8\.\d+&placeBias=3', l) for l in A.log if 'geocode' in l), A.log)
     p.eval_on_selector('aside', 'a => a.scrollTop = a.scrollHeight'); klick('#tabs [data-t=ab]', 400)
