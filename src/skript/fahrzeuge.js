@@ -22,31 +22,55 @@ const glatt = (n) => n.toLowerCase().replace(/\s+/g, ''),
 const passt = (v) =>
   (!hw?.T || hw.T.has(v.id)) && !aus.includes(v.g) && (!nur || istNur(v)) || v.id === wahl || rT.has(v.id);
 
-// Datenmenge: nur das Rechteck um die Kreise laden, in der Gesamtansicht mit gröberen Linien (spart fast die Hälfte,
-// Abweichung unter einem Pixel)
-const KASTEN = [Math.min, Math.max].map((f) => [0, 1].map((i) => f(...KREIS.flatMap((k) => k[1]).map((p) => p[i])))),
-  genau = () => karte.getZoom() < 11 ? 4 : 5;
+// Datenmenge: Was geladen wird, hängt von der sichtbaren Fläche ab. Der Dienst filtert nach seiner Zoomstufe:
+// 6 nur Fernzüge, 7 dazu Regionalzüge, 8 dazu S-Bahnen, 11 alles
+const STUFEN = { 6: ['fern'], 7: ['fern', 'bahn'], 8: ['fern', 'bahn'], 11: ['fern', 'bahn', 'tram', 'bus'] };
+
+// Sichtbare Fläche in km²
+function sichtflaeche() {
+  const b = karte.getBounds(), mitte = b.getCenter().lat;
+  return km([b.getSouth(), b.getWest()], [b.getNorth(), b.getWest()]) * km([mitte, b.getWest()], [mitte, b.getEast()]);
+}
+
+function stufe() {
+  const f = sichtflaeche();
+  return f < 12e3 ? 11 : f < 9e4 ? 8 : f < 25e4 ? 7 : 6;
+}
+
+// Genauigkeit der Linienverläufe in Nachkommastellen: weit draußen gröber, die Abweichung bleibt unter einem Pixel
+const genau = () => {
+  const z = karte.getZoom();
+  return z < 6.5 ? 2 : z < 9.5 ? 3 : z < 11 ? 4 : 5;
+};
+
+// Ändert sich die Art, reicht das Geladene nicht mehr. Mit Linienwegen kommt auf großen Ausschnitten die Umgebung
+// der Haltestelle mit allen Verkehrsmitteln dazu
+const umHalt = () => hw && stufe() < 11,
+  artLaden = () => stufe() + (umHalt() ? ' ' + hw.h.id : '');
+
+const rechteck = (b) => {
+  const m = karte.options.maxBounds;
+  return [
+    Math.max(b.getSouth(), m.getSouth()),
+    Math.max(b.getWest(), m.getWest()),
+    Math.min(b.getNorth(), m.getNorth()),
+    Math.min(b.getEast(), m.getEast()),
+  ];
+};
 
 async function fahrzeuge() {
-  const b = karte.getBounds().pad(.12),
-    k = [
-      Math.max(b.getSouth(), KASTEN[0][0]),
-      Math.max(b.getWest(), KASTEN[0][1]),
-      Math.min(b.getNorth(), KASTEN[1][0]),
-      Math.min(b.getEast(), KASTEN[1][1]),
-    ];
-  if (k[0] >= k[2] || k[1] >= k[3]) return;
-  const t = Date.now(),
-    I = (d) => new Date(t + d).toISOString(),
-    z = Math.max(11, Math.floor(karte.getZoom())),
-    pr = genau();
-  geladen = { k, t, pr };
+  const k = rechteck(karte.getBounds().pad(.12)), t = Date.now(), pr = genau();
+  const zeit = (d) => new Date(t + d).toISOString();
+  const teil = (k, z) =>
+    hol([
+      `${T}v6/map/trips?zoom=${z}&min=${k[0].toFixed(4)},${k[1].toFixed(4)}&max=${k[2].toFixed(4)},${k[3].toFixed(4)}`,
+      `&startTime=${zeit(-15e3)}&endTime=${zeit(75e3)}&precision=${pr}`,
+    ].join(''));
+  const teile = [teil(k, stufe())];
+  if (umHalt()) teile.push(teil([hw.h.p[0] - .3, hw.h.p[1] - .45, hw.h.p[0] + .3, hw.h.p[1] + .45], 11));
+  geladen = { k, t, pr, art: artLaden() };
   try {
-    const j = await hol(
-      `${T}v6/map/trips?zoom=${z}&min=${k[0].toFixed(4)},${k[1].toFixed(4)}&max=${k[2].toFixed(4)},${
-        k[3].toFixed(4)
-      }&startTime=${I(-15e3)}&endTime=${I(75e3)}&precision=${pr}`,
-    );
+    const j = (await Promise.all(teile)).flat();
     if (geladen.t !== t) return;
     F = bauen(j, pr);
     if (hw?.T) wegFahrten();
@@ -58,12 +82,13 @@ async function fahrzeuge() {
   }
   zaehlen();
   zeichnen();
+  if (nurOffen && nurOffen === nur && !nurSichtbar()) nurFehlt();
 }
 
 // Macht aus den Wegstücken der Antwort eine Liste von Fahrten: id, n Linie, g Verkehrsmittel, c Farbe, rt mit Echtzeit,
 // S Wegstücke mit a/b Abfahrt/Ankunft, sa/sb nach Plan, p Punkte, w Weg in km bis zu jedem Punkt
 function bauen(j, pr) {
-  const M = new Map(), n = Date.now();
+  const M = new Map();
   for (const s of j) {
     const g = gruppe(s.mode), nm = [...new Set(s.trips.map((t) => nameVon(s.mode, t)))].filter(Boolean).join('/');
     if (!g || !nm || s.cancelled) continue;
@@ -86,19 +111,22 @@ function bauen(j, pr) {
       nach: s.to.name,
     });
   }
-  let V = [...M.values()];
+  const V = [...M.values()];
   V.forEach((v) => v.S.sort((a, b) => a.a - b.a));
   // dieselbe Fahrt kommt manchmal aus zwei Quellen: gleiche Linie, gleiche Sollzeit, gleicher Ort
-  const N = {};
-  V = V.sort((a, b) => b.rt - a.rt).filter((v) => {
+  const N = {}, spiel = pr < 4 ? 1.6 * 111 / 10 ** pr : 0; // gerundete Punkte liegen weiter auseinander
+  return V.sort((a, b) => b.rt - a.rt).filter((v) => {
     const s = v.S[0], L = N[v.g + v.n] ||= [];
-    if (L.some((o) => o.S.some((x) => x.sa === s.sa && km(x.p[0], s.p[0]) < .12 && km(x.p.at(-1), s.p.at(-1)) < .15))) {
+    if (
+      L.some((o) =>
+        o.S.some((x) => x.sa === s.sa && km(x.p[0], s.p[0]) < .12 + spiel && km(x.p.at(-1), s.p.at(-1)) < .15 + spiel)
+      )
+    ) {
       return false;
     }
     L.push(v);
     return true;
   });
-  return V.filter((v) => imGebiet(ort(v, n).p));
 }
 
 // Wo die Fahrt v zur Zeit t ist: p Punkt, r Richtung, v Verspätung in min, h hält gerade, nach nächster Halt
@@ -114,7 +142,7 @@ function ort(v, t) {
   const A = s.p[i - 1], B = s.p[i] || A, l = (s.w[i] ?? 0) - s.w[i - 1], f = l > 0 ? (d - s.w[i - 1]) / l : 0;
   return {
     p: [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f],
-    r: l > 0 ? Math.atan2(-(B[0] - A[0]) * 1.53, B[1] - A[1]) : null,
+    r: l > 0 ? Math.atan2(-(B[0] - A[0]) / Math.cos(A[0] * Math.PI / 180), B[1] - A[1]) : null,
     v: Math.max(0, min(t < s.a ? s.a : s.b, t < s.a ? s.sa : s.sb)),
     h: q <= 0 || q >= 1,
     nach: s.nach,
@@ -143,7 +171,8 @@ function zaehlen() {
       : '<span class="lang">Verbindung wird aufgebaut</span>';
   }
   $('#arten').innerHTML = Object.entries(ART).map(([k, [name, c]]) => {
-    const zahl = S.filter((x) => x.v.g === k).length;
+    // Verkehrsmittel, die auf dieser Zoomstufe nicht geladen sind, bekommen einen Strich statt einer Null
+    const zahl = STUFEN[stufe()].includes(k) || hw?.T ? S.filter((x) => x.v.g === k).length : '–';
     return `<button type="button" data-a="${k}" aria-pressed="${!aus.includes(k)}">` +
       `<b><i style="--c:${c}"></i>${zahl}</b>${name}</button>`;
   }).join('');
@@ -182,7 +211,8 @@ function zeichnen() {
   }
   if (hw && !wahl) wegHalte(z);
   P = [];
-  const R = { bus: 0, tram: 1, fern: 2, bahn: 3 }, K = [], punkte = [], schilder = [];
+  // Weit draußen haben Fernzüge Vorrang, sonst S-Bahnen und Regionalzüge
+  const weit = z < 8.5, R = { bus: 0, tram: 1, fern: weit ? 4 : 2, bahn: 3 }, K = [], punkte = [], schilder = [];
   for (const v of F.filter(passt).sort((a, b) => (b.id === wahl) - (a.id === wahl) || R[b.g] - R[a.g])) {
     const o = ort(v, t), q = karte.latLngToContainerPoint(o.p);
     if (q.x < -30 || q.y < -30 || q.x > g.x + 30 || q.y > g.y + 30) continue;
@@ -191,7 +221,7 @@ function zeichnen() {
     const w = Math.max(cx.measureText(v.n).width + 8, fs + 7),
       h = fs + 6,
       x = { v, o, x: q.x, y: q.y, w, h, fs, an, sp: v.rt && o.v >= 3 ? (o.v >= 10 ? '#c4122f' : '#e87500') : '' };
-    let gross = an || nur || hw?.T || z >= 12.5 || v.g === 'bahn' || v.g === 'fern' && z >= 10.5;
+    let gross = an || nur || hw?.T || z >= 12.5 || v.g === 'bahn' || v.g === 'fern' && (weit || z >= 10.5);
     if (
       gross && !an && z < 14.5 &&
       K.some((k) => Math.abs(k.x - x.x) < (k.w + w) / 2 && Math.abs(k.y - x.y) < (k.h + h) / 2)
@@ -289,9 +319,16 @@ const bald = () => {
   }
 };
 
+let letzteStufe = 11;
+
 karte.on('move resize', bald).on('zoomanim', () => cv.style.opacity = 0).on('zoomend', () => {
   cv.style.opacity = 1;
   bald();
+  const neu = stufe();
+  if (neu < letzteStufe && !hw) {
+    sag(`${neu === 6 ? 'Regionalzüge, Bahnen und Busse' : 'Busse, Trams und U-Bahnen'} erscheinen beim Heranzoomen`);
+  }
+  letzteStufe = neu;
 });
 
 let warte;
@@ -300,11 +337,10 @@ karte.on('moveend', () => {
   zaehlen();
   clearTimeout(warte);
   warte = setTimeout(() => {
-    const b = karte.getBounds(), k = geladen?.k;
+    const s = rechteck(karte.getBounds()), k = geladen?.k;
     if (
-      !k || Date.now() - geladen.t > 6e4 || genau() > geladen.pr ||
-      Math.max(b.getSouth(), KASTEN[0][0]) < k[0] - 1e-4 || Math.max(b.getWest(), KASTEN[0][1]) < k[1] - 1e-4 ||
-      Math.min(b.getNorth(), KASTEN[1][0]) > k[2] + 1e-4 || Math.min(b.getEast(), KASTEN[1][1]) > k[3] + 1e-4
+      !k || Date.now() - geladen.t > 6e4 || genau() > geladen.pr || artLaden() !== geladen.art ||
+      s[0] < k[0] - 1e-4 || s[1] < k[1] - 1e-4 || s[2] > k[2] + 1e-4 || s[3] > k[3] + 1e-4
     ) fahrzeuge();
     haltLaden();
   }, 700);

@@ -1,6 +1,6 @@
-"""Nachgebaute Antworten von Transitous und KVV, damit die Tests ohne Netz laufen.
+"""Nachgebaute Antworten von Transitous, damit die Tests ohne Netz laufen.
 Aufbau wie die echten Antworten (Stand 29.12.2026), Zeiten relativ zu jetzt."""
-import random, datetime as D
+import random, re, datetime as D
 from urllib.parse import urlparse, parse_qs
 random.seed(4)
 U = D.timezone.utc
@@ -19,6 +19,8 @@ def seg(mode,name,a,b,dep,arr,delay=0,rt=True,col=None,id=None):
       departure=iso(dep),arrival=iso(arr),scheduledDeparture=iso(dep-delay*60),scheduledArrival=iso(arr-delay*60),realTime=rt,polyline=enc([a,((a[0]+b[0])/2,(a[1]+b[1])/2+.003),b],netz['pr']))
     if col: s['routeColor']=col
     return s
+def erlaubt(mode,zoom):   # wie der Dienst: erst Fernzüge, dann Regionalzüge, S-Bahnen, zuletzt alles
+    return zoom>=(5 if re.match('HIGHSPEED|LONG',mode) else 7 if mode.startswith('REGIONAL') else 8 if mode=='SUBURBAN' else 10)
 def trips():
     r=[seg('SUBURBAN','S3',(49.125,8.590),(49.1998,8.6418),-120,180,5,True,'fddd04','S3x'), seg('REGIONAL_RAIL','RE73 (15992)',(49.22,8.647),(49.306,8.64),-60,300,0,True,'ff2e17'),
        seg('REGIONAL_RAIL','S31',(49.0,8.40),(49.125,8.59),-200,500,12,True,'009993'), seg('HIGHSPEED_RAIL','ICE 75',(49.1,8.5),(49.4,8.67),-100,200,2),
@@ -40,8 +42,6 @@ def times():
     def e(m,n,h,dep,delay,rt=True,tr='1',c=False,col=None,id=None):
         p=st('X',49.2196,8.6471,dep-30,delay,tr,c); return dict(place=p,mode=m,realTime=rt,headsign=h,displayName=n,routeColor=col,tripId=id or n+h+str(dep),cancelled=c,tripFrom=ende({'Heidelberg, Hauptbahnhof':'Karlsruhe Hauptbahnhof','Karlsruhe Hauptbahnhof':'Heidelberg, Hauptbahnhof'}.get(h,'Anfang')),tripTo=ende(h))
     return dict(stopTimes=[e('SUBURBAN','S3','Bruchsal',5500,0,col='fddd04'),e('SUBURBAN','S3','Heidelberg, Hauptbahnhof',240,5,col='fddd04',id='S3x'),e('SUBURBAN','S2','Karlsruhe Hauptbahnhof',900,0,tr='2',col='1575c5'),e('SUBURBAN','S3','Karlsruhe Hauptbahnhof',900,0,tr='2',col='fddd04'),e('BUS','133','Östringen <b>x</b>',1500,0,False,''),e('SUBURBAN','S3','Mannheim Hbf',2000,0,c=True,col='fddd04'),e('TRAM','S11','S11 Ittersbach Rathaus',300,2,id='zz',col='00975f'),e('TRAM','S11','S11 Ittersbach Rathaus',420,2,id='zz',col='00975f'),e('SUBURBAN','S3','Germersheim',5000,14,col='fddd04')])
-def msg(t,lines,h='<p><strong>Linie(n):</strong> 3<br />Ersatz&uuml;bergang</p><script>alert(1)</script>',**k): return dict(id=t,timestamps=dict(creation=iso(-9999),validity=[k or dict({'from':iso(-9999)},isOpenEnd=True)]),infoLinks=[dict(subtitle=t,htmlText=h)],affected=dict(lines=[dict(number=l) for l in lines]))
-KV=dict(infos=dict(current=[msg('Daxlanden: Ersatzverkehr',['3']),msg('Baden-Baden: Umleitung',['201','X45']),msg('Weingarten: Umleitung',['590','599'],**{'from':iso(-99),'to':iso(9e5)})]))
 KRON=(49.2196,8.6471);PL={'de-DELFI_de:08215:1863':('Bad Schönborn-Kronau',KRON),'de-DELFI_de:08212:90':('Karlsruhe Hauptbahnhof',(48.9935,8.4022)),'de-DELFI_de:08221:1160':('Heidelberg, Hauptbahnhof',(49.4039,8.6755)),'de-DELFI_de:08226:4252':('Wiesloch-Walldorf, Bahnhof',(49.2910,8.6642))}
 def leg(m,n,A,B,s,e,delay=0,rt=True,id=None,tr='2',col=None,c=False):
     a=dict(name=A[0],lat=A[1][0],lon=A[1][1]);b=dict(name=B[0],lat=B[1][0],lon=B[1][1])
@@ -68,14 +68,14 @@ def plan(q):
             I.append([leg('WALK','',A,K,b,b+540),leg('REGIONAL_RAIL','RE73 (15968)',K,H2,b+540,b+1400,0,True,f'p{i}{round(off,-2)}',col='ff2e17'),{**leg('WALK','',H2,H2,b+1400,b+1400+w),'distance':(130,62)[i]},leg('SUBURBAN','S7',H2,Alt,b+1400+um,b+1900,0,i>0,f'q{i}',col='f79837'),leg('WALK','',Alt,B,b+1900,b+2800)])
     return dict(itineraries=[dict(id=str(n),duration=0,startTime=l[0]['startTime'],endTime=l[-1]['endTime'],transfers=len([x for x in l if 'tripId' in x])-1,legs=l) for n,l in enumerate(I)],direct=[])
 netz={'da':True,'pr':5}; H={'Access-Control-Allow-Origin':'*'}; log=[]
+def genau(u): netz['pr']=int(parse_qs(urlparse(u).query)['precision'][0])   # Linien so kodieren, wie die Seite sie anfordert
 def route(r):
     u=r.request.url
     if u[:5] in('file:','data:'): return r.continue_()
-    if 'transitous' in u or 'kvv-efa' in u: log.append(u)
+    if 'transitous' in u: log.append(u)
     if not netz['da']: return r.abort()
     p=urlparse(u).path
-    if 'kvv-efa' in u: return r.fulfill(json=KV,headers=H)
-    if p.endswith('map/trips'): netz['pr']=int(parse_qs(urlparse(u).query)['precision'][0]); return r.fulfill(json=trips(),headers=H)
+    if p.endswith('map/trips'): genau(u); return r.fulfill(json=[x for x in trips() if erlaubt(x['mode'],float(parse_qs(urlparse(u).query)['zoom'][0]))],headers=H)
     if p.endswith('/plan'): return r.fulfill(json=plan(parse_qs(urlparse(u).query)),headers=H)
     if p.endswith('/trip'): return r.fulfill(json=trip(parse_qs(urlparse(u).query)['tripId'][0]),headers=H)
     if p.endswith('stoptimes'): return r.fulfill(json=times(),headers=H)

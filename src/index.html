@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- Busse und Bahnen Karlsruhe–Heidelberg. MIT-Lizenz: Nutzung, Änderung und Weitergabe frei, ohne Gewähr. -->
+<!-- Busse und Bahnen in Deutschland. MIT-Lizenz: Nutzung, Änderung und Weitergabe frei, ohne Gewähr. -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Busse und Bahnen Karlsruhe–Heidelberg</title>
-<meta name="description" content="Live-Karte mit Bussen, Straßenbahnen, S-Bahnen und Zügen im Landkreis Karlsruhe und im Rhein-Neckar-Kreis, mit Abfahrten und Störungen.">
+<title>Busse und Bahnen in Deutschland</title>
+<meta name="description" content="Live-Karte mit Bussen, Straßenbahnen, S-Bahnen und Zügen in ganz Deutschland, mit Abfahrten, Routen und Linienwegen.">
 <!--LEAFLET-->
 <style>
 /*STIL*/
@@ -19,7 +19,7 @@
     <path d="M17.5 14v22M32.5 14v22M17.5 25h15" stroke="#00632f" stroke-width="5.4" fill="none"/>
   </svg>
   <section>
-    <h1>Busse und Bahnen Karlsruhe–Heidelberg</h1>
+    <h1>Busse und Bahnen in Deutschland</h1>
     <p id="lage" aria-live="polite">Fahrten werden geladen</p>
     <p id="stand">&nbsp;</p>
   </section>
@@ -41,7 +41,6 @@
     <button type="button" role="tab" data-t="sv">Strecken</button>
     <button type="button" role="tab" data-t="ro">Route</button>
     <button type="button" role="tab" data-t="ab">Abfahrten</button>
-    <button type="button" role="tab" data-t="st">Störungen</button>
   </div>
 
   <div id="sv">
@@ -100,11 +99,9 @@
     <div id="tafel"></div>
   </div>
 
-  <div id="st" hidden></div>
-
   <footer>
     <p>Positionen sind aus Fahrplan und gemeldeter Verspätung berechnet, nicht per GPS gemessen. Blasse Zeichen fahren ohne Echtzeitdaten nach Plan. Ruftaxis und Fernbusse fehlen.</p>
-    <p>Fahrten und Abfahrten: <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous und seine Datenquellen</a>, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>. Störungen: KVV. Karte und Kreisgrenzen: © BKG, Grenzen vereinfacht.</p>
+    <p>Fahrten und Abfahrten: <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous und seine Datenquellen</a>, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>. Karte: © basemap.de / BKG.</p>
     <p>Diese Seite ist nicht kommerziell und quelloffen unter MIT-Lizenz, <a href="https://github.com/MutedProdigy/oepnv-karte" target="_blank" rel="noopener">Quellcode auf GitHub</a>. Kontakt und Fehler melden: <a href="https://github.com/MutedProdigy/oepnv-karte/issues" target="_blank" rel="noopener">GitHub-Issues</a>.</p>
   </footer>
 </aside>

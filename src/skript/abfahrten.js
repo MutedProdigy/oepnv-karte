@@ -132,8 +132,9 @@ async function tafel() {
       t = Date.parse(p.departure || p.scheduledDeparture);
     if (!g || !s || t < n - 6e4 || da.has(e.tripId)) continue;
     da.add(e.tripId);
-    const nm = nameVon(e.mode, e),
-      gl = p.track || p.scheduledTrack || '',
+    const nm = nameVon(e.mode, e);
+    if (!nm) continue;
+    const gl = p.track || p.scheduledTrack || '',
       k = gl && (g === 'bahn') ? `${s}|${gl}|${e.headsign}` : e.tripId,
       o = M.get(k);
     if (o) {
@@ -190,23 +191,24 @@ $('#suche').addEventListener('input', (e) => {
   }
   sT = setTimeout(async () => {
     try {
-      const g =
-        (await hol(`${T}v1/geocode?text=${enc(q)}&type=STOP&language=de&place=49.2,8.6&placeBias=3&numResults=20`))
-          .filter((x) => (x.modes || []).some(gruppe) && x.lat > 48.7 && x.lat < 49.75 && x.lon > 8 && x.lon < 9.3);
+      const g = await hol(`${T}v1/geocode?text=${enc(q)}&type=STOP&language=de&${umgebung()}&numResults=20`);
       if ($('#suche').value.trim() !== q) return;
-      funde = [...new Map(g.map((x) => [x.name, x])).values()].slice(0, 7).map((x) => ({
-        id: x.id,
-        name: x.name,
-        p: [x.lat, x.lon],
-        o: (x.areas || []).find((a) => a.default)?.name,
-      }));
+      const L = g.filter((x) => (x.modes || []).some(gruppe) && karte.options.maxBounds.contains([x.lat, x.lon]))
+        .map((x) => ({
+          id: x.id,
+          name: x.name,
+          p: [x.lat, x.lon],
+          o: (x.areas || []).find((a) => a.default)?.name,
+        }));
+      // Gleicher Name in verschiedenen Orten sind verschiedene Haltestellen
+      funde = einmal(L, (x) => x.name + '|' + x.o).slice(0, 7);
       $('#treffer').innerHTML = funde.length
         ? funde.map((f, i) =>
           `<button type="button" data-i="${i}">${esc(f.name)}${
             f.o && !f.name.includes(f.o) ? ` <small>${esc(f.o)}</small>` : ''
           }</button>`
         ).join('')
-        : '<p class="leer">Keine Haltestelle in der Region gefunden.</p>';
+        : '<p class="leer">Keine Haltestelle gefunden.</p>';
     } catch {
       $('#treffer').innerHTML = '<p class="leer">Die Suche ist gerade nicht erreichbar.</p>';
     }
@@ -220,7 +222,9 @@ $('#treffer').addEventListener('click', (e) => {
   if (b) {
     const f = funde[b.dataset.i];
     setze(f);
-    karte.setView(f.p, Math.max(14, karte.getZoom()), { animate: false });
-    wege(hier);
+    springe(() => {
+      karte.setView(f.p, Math.max(14, karte.getZoom()), { animate: false });
+      wege(hier);
+    });
   }
 });

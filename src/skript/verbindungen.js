@@ -2,7 +2,7 @@
 let offen = 'sv';
 const VB = { sv: { I: null, t: 0 }, ro: { I: null, t: 0 } };
 
-const NAH = 'TRAM,SUBWAY,FERRY,BUS,REGIONAL_RAIL,REGIONAL_FAST_RAIL,SUBURBAN,FUNICULAR,AERIAL_LIFT',
+const NAH = 'TRAM,SUBWAY,FERRY,BUS,REGIONAL_RAIL,REGIONAL_FAST_RAIL,SUBURBAN,FUNICULAR,AERIAL_LIFT,OTHER',
   FERN = NAH + ',HIGHSPEED_RAIL,LONG_DISTANCE,NIGHT_RAIL';
 
 // Verbindungen von/nach. o: n Anzahl, um höchste Zahl der Umstiege, t Zeitpunkt, an Ankunft statt Abfahrt, fern mit
@@ -207,7 +207,7 @@ function routeKarte(v, fit) {
     fillOpacity: 1,
     interactive: false,
   }).addTo(weg);
-  if (fit) karte.fitBounds(L.latLngBounds(alle).pad(.08), { maxZoom: 16, paddingTopLeft: [0, 50] });
+  if (fit) springe(() => karte.fitBounds(L.latLngBounds(alle).pad(.08), { maxZoom: 16, paddingTopLeft: [0, 50] }));
 }
 
 function routeWeg() {

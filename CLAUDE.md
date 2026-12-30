@@ -1,6 +1,6 @@
-# ÖPNV-Karte Karlsruhe–Heidelberg
+# ÖPNV-Karte Deutschland
 
-Live-Karte für Busse und Bahnen im Landkreis Karlsruhe und im Rhein-Neckar-Kreis (mit Karlsruhe, Heidelberg, Mannheim), dazu Strecken-Favoriten, Routenplaner, Abfahrten und Störungen. Eine einzige HTML-Datei ohne Server.
+Live-Karte für Busse und Bahnen in ganz Deutschland, Start zwischen Karlsruhe und Heidelberg. Dazu Strecken-Favoriten, Routenplaner, Abfahrten und Linienwege. Störungsmeldungen gibt es bewusst nicht mehr (30.12.2026). Eine einzige HTML-Datei ohne Server.
 
 Autoverkehr ist ausdrücklich nicht gewünscht. Sprache von Oberfläche und Code: Deutsch.
 
@@ -10,12 +10,11 @@ Autoverkehr ist ausdrücklich nicht gewünscht. Sprache von Oberfläche und Code
 - `src/stil.css`: Gestaltung, nach Bereichen gegliedert
 - `src/skript/`: das Skript in Teilen. `build.py` setzt sie in fester Reihenfolge zu einem gemeinsamen Block zusammen, es sind keine Module: Was ein Teil auf oberster Ebene anlegt, sehen alle. Neue Teile in `SKRIPTE` eintragen
   - `grundlagen.js` Adressen, Speicher, Abruf, Namen und Zeiten, `karte.js` Leaflet, `fahrzeuge.js` gemeinsamer Zustand, Fahrzeuge und Haltestellen auf der Karte, `fahrt.js` einzelne Fahrt
-  - `abfahrten.js`, `linienwege.js`, `verbindungen.js` (mit „Strecken“), `route.js`, `stoerungen.js`, `bedienung.js` Reiter, Filter, Standort, Takt und Start
-- `src/kreise.js`: Kreisgrenzen (BKG, vereinfacht) als Tausendstelgrad ab 8° Ost, 48° Nord
+  - `abfahrten.js`, `linienwege.js`, `verbindungen.js` (mit „Strecken“), `route.js`, `bedienung.js` Reiter, Filter, Standort, Takt und Start
 - `vendor/`: Leaflet 1.9.4 und Schrift Istok Web, beides wird eingebettet
 - `dist/index.html`: Ergebnis, nicht von Hand ändern, aber mit einchecken. `dist/webseite.zip` ist dasselbe als ZIP
 - `.github/workflows/seite.yml`: baut und testet bei jedem Push. Nur wenn alles durchläuft, wird `main` auf GitHub Pages veröffentlicht. Passt `dist/index.html` nicht zu `src/`, bricht der Ablauf ab
-- `tests/`: `attrappe.py` baut die Antworten der Dienste nach, `test_seite.py` bedient die Seite, `test_fehler.py` prüft die am 30.12.2026 behobenen Fehler einzeln (mit einer älteren `index.html` als Argument auch zur Gegenprobe)
+- `tests/`: `attrappe.py` baut die Antworten der Dienste nach, `test_seite.py` bedient die Seite, `test_fehler.py` prüft die am 30.12.2026 behobenen Fehler einzeln (mit einer älteren `index.html` als Argument auch zur Gegenprobe), `test_deutschland.py` Zoomstufen, Suche und Großbahnhöfe. `werkzeug.py` ist das gemeinsame Gerüst
 
 ## Befehle
 
@@ -24,7 +23,8 @@ python3 build.py                                   # braucht nur Python
 deno fmt                                           # Skript und Stil umbrechen, Regeln in deno.json
 python3 -m venv .venv && .venv/bin/pip install playwright   # einmalig
 .venv/bin/python tests/test_seite.py               # nach dem Bauen
-.venv/bin/python tests/test_fehler.py              # ebenso, beide können gleichzeitig laufen
+.venv/bin/python tests/test_fehler.py              # ebenso, alle drei können gleichzeitig laufen
+.venv/bin/python tests/test_deutschland.py
 python3 -m http.server -d dist 8000                # http://localhost:8000, dort geht auch der Standort
 ```
 
@@ -40,7 +40,6 @@ Alle werden direkt aus dem Browser abgefragt, CORS ist offen (geprüft am 29.12.
 | Verbindungen | `…/v6/plan` (alle 2 min) |
 | Haltestellen auf der Karte | `…/v6/map/stops` |
 | Suche | `…/v1/geocode` |
-| Störungen KVV | `projekte.kvv-efa.de/sl3-alone/XML_ADDINFO_REQUEST?outputFormat=rapidJSON&filterPublicationStatus=current` |
 | Hintergrundkarte | basemap.de, grau |
 
 Beschreibung der Schnittstelle: https://github.com/motis-project/motis/blob/master/openapi.yaml
@@ -53,11 +52,22 @@ Quelle: https://transitous.org/api/. Vor Änderungen am Abrufverhalten dort nach
 - Kontaktmöglichkeit auf der Webseite, gut sichtbarer Link auf die Quellenseite, OpenStreetMap nennen
 - Ab etwa 720 Anfragen in 24 Stunden an `/plan` soll man sich vorher abstimmen. Der Reiter „Strecken“ stellt rund 30 pro Stunde, solange er sichtbar ist. Den Takt also nicht verkürzen
 
-### Datenmenge (gemessen 30.12.2026, Handygröße)
+### Was wann geladen wird (gemessen 30.12.2026)
 
-- Erstes Öffnen rund 1 MB, davon 0,5 MB Kartenbilder (bleiben drei Tage im Zwischenspeicher). Danach fast nur `map/trips`: Gesamtansicht rund 0,3 MB pro Minute, Innenstadt 0,13 MB. Im Hintergrund ruht der Abruf
-- Gesamtansicht (Zoom unter 11) lädt mit `precision=4`, näher heran mit 5. Das spart fast die Hälfte und weicht höchstens 45 m ab, das ist weniger als ein Pixel. Beim Hineinzoomen wird sofort genau nachgeladen
-- Bringt nichts: mehrere kleine Rechtecke (doppelte Fahrten), `modes` (wird vom Dienst noch nicht beachtet). Möglich, aber nicht gewünscht: Gesamtansicht nur alle 2 min abrufen, spart weitere rund 45 %
+`stufe()` richtet sich nach der sichtbaren Fläche, nicht nach der Zoomstufe, sonst lädt ein großer Bildschirm zu viel. Der Dienst filtert nach dem Parameter `zoom`:
+
+| Fläche | `zoom` | Inhalt | Handy je Abruf |
+|---|---|---|---|
+| bis 12.000 km² (Startansicht) | 11 | alles | 210 KB |
+| bis 90.000 km² | 8 | Fernzüge, Regionalzüge, S-Bahnen | 130 KB |
+| bis 250.000 km² | 7 | Fernzüge, Regionalzüge | 270 KB |
+| darüber (ganz Deutschland) | 6 | nur Fernzüge | 160 KB |
+
+- Nicht geladene Verkehrsmittel zeigen einen Strich statt einer Null. Beim Wechsel erscheint ein Hinweis
+- Mit Linienwegen kommt auf großen Ausschnitten die Umgebung der Haltestelle mit allen Verkehrsmitteln dazu (`umHalt()`)
+- `precision`: 2 unter Zoom 6,5, 3 unter 9,5, 4 unter 11, sonst 5. Die Abweichung bleibt unter einem Pixel. Beim Hineinzoomen wird sofort genauer nachgeladen
+- Erstes Öffnen rund 1 MB, davon 0,5 MB Kartenbilder (bleiben drei Tage im Zwischenspeicher). Im Hintergrund ruht der Abruf
+- Bringt nichts: mehrere kleine Rechtecke (doppelte Fahrten), `modes` (wird vom Dienst noch nicht beachtet). Möglich, aber nicht gewünscht: Gesamtansicht nur alle 2 min abrufen
 
 ## Eigenheiten der Daten
 
@@ -69,10 +79,11 @@ Quelle: https://transitous.org/api/. Vor Änderungen am Abrufverhalten dort nach
 - „Strecken“ ist eine feste Auswahl (`STR` in `verbindungen.js`), jede fragt genau einen Bahnhof je Ort ab
 - Die IDs der voreingestellten Haltestellen stehen in `abfahrten.js` und `verbindungen.js`, mit Vorsatz `de-DELFI_`. Ändert sich eine, greifen Koordinaten oder Namenssuche
 - `/trip` nennt als `headsign` das Fahrziel vom ersten Halt („Speyer Hbf“ bei einer S3 Germersheim–Karlsruhe). Die Fahrtansicht zeigt deshalb `tripTo`
-- Ortssuche: Die Koordinate gehört in `place`, `placeBias` ist nur die Gewichtung (3)
+- Ortssuche: Die Koordinate gehört in `place`, `placeBias` ist nur die Gewichtung (3). `umgebung()` nimmt die Kartenmitte, unter Zoom 7 die Startregion
 - Fußwege beim Umstieg enthalten eine Mindestumsteigezeit (5 min für 60 m). `knapp()` rechnet deshalb mit dem Weg in Metern, nicht mit der Dauer
-- Heidelberger Bergbahn: Verkehrsmittel `AERIAL_LIFT`, Linie „20“ wie eine Buslinie. `nameVon()` macht daraus „Bergbahn“, sie zählt zu den Straßenbahnen
-- Störungen des KVV haben teils mehrere Zeiträume. Es gilt der laufende oder nächste, nicht der erste
+- Berg- und Standseilbahnen: Verkehrsmittel `AERIAL_LIFT`, Linie „20“ wie eine Buslinie. `nameVon()` macht daraus „Bergbahn“. Die Wuppertaler Schwebebahn ist `OTHER` mit Linie „60“. Andere `OTHER` heißen „?“ und werden weggelassen
+- Echtzeit schwankt je Region: Bus in Berlin 93 %, Karlsruhe/Heidelberg 53 %, Uckermark 27 %; Schiene in Leipzig/Halle nur 42 %
+- Gleiche Haltestellennamen gibt es in vielen Orten. Nie nur nach dem Namen zusammenfassen
 - Unbekannte Haltestellen-IDs beantwortet der Dienst mit 404. Nur dann (HTTP 4xx außer 429) sucht `mitId()` eine neue und speichert sie
 - Fahrzeugpositionen, Abfahrten und Meldungen sind fremder Text: vor dem Einsetzen immer `esc()`
 
@@ -81,13 +92,14 @@ Quelle: https://transitous.org/api/. Vor Änderungen am Abrufverhalten dort nach
 - Restzeiten stehen in `data-r` und laufen über `restzeiten()` jede Sekunde weiter. Nie nur beim Laden ausrechnen
 - Auffrischen und „Spätere Verbindungen“ unter „Route“ beziehen sich auf `VB.ro.frage`, die abgeschickte Suche, nicht auf das Formular
 - Ein Fehlabruf darf brauchbare Angaben nicht löschen, sondern nur einen Hinweis ergänzen
+- Kartensprünge immer über `springe()`: Leaflet verwirft sie sonst, solange eine Zoom-Animation läuft
 - Antworten können nach einem Reiterwechsel oder nach Verschieben der Karte ankommen (`offen`, `hand`). Dann nichts zeichnen oder verschieben
 
 ## Linienwege einer Haltestelle
 
 Ziel: Haltestelle antippen und sofort sehen, wohin man von dort generell kommt, unabhängig von der Uhrzeit. Ausgelöst durch Tippen auf der Karte, gemerkte Haltestellen, Suche und den Knopf „Linienwege“, nicht durch „In meiner Nähe“.
 
-- `linienAb()` holt alle Abfahrten eines Werktags (`stoptimes` mit `window=86400`), und zwar des ersten Dienstags in 7 bis 13 Tagen ab 4 Uhr. Gibt es dafür keinen Fahrplan, gelten die nächsten 24 Stunden
+- `linienAb()` holt alle Abfahrten eines Werktags (`stoptimes` mit `window=86400`), und zwar des ersten Dienstags in 7 bis 13 Tagen ab 4 Uhr. Gibt es dafür keinen Fahrplan, gelten die nächsten 24 Stunden. Fahren zwischen 7 und 8 Uhr mehr als 250 ab, genügen vier Stunden als Stichprobe (7, 12, 17, 22 Uhr): Hamburg Hbf hat 9.400 Abfahrten am Tag, selten fahrende Linien können dort fehlen
 - `wege()` lädt je Linie die längste Fahrt zuerst über `/trip`, höchstens vier Linien gleichzeitig. Varianten, deren Enden schon auf einem geladenen Weg liegen, entfallen. Fahren beide Richtungen, gilt eine Fahrt für den ganzen Weg, sonst wird an der Haltestelle abgeschnitten. `tagDa` und `wegDa` merken sich alles, bis die Seite neu lädt
 - Fahrzeuge: `wegFahrten()` zeigt alle, die auf einer dieser Linien und höchstens 300 m vom Weg unterwegs sind
 - Menge: kleiner Bahnhof 9 Linien, 16 Fahrten, rund 135 KB. Karlsruhe Hbf 41 Linien, 54 Fahrten, rund 870 KB und 4,6 s bei sechsfach gebremstem Prozessor. Beim Herauszoomen kommt oft der normale Fahrzeugabruf dazu
@@ -96,7 +108,7 @@ Ziel: Haltestelle antippen und sofort sehen, wohin man von dort generell kommt, 
 
 ## Geht nicht oder fehlt
 
-- Störungen von VRN und rnv: Die EFA des VRN blockiert Abrufe aus dem Browser, die landesweite EFA-BW enthält deren Meldungen nicht. Die Seite verlinkt nur dorthin
+- Störungsmeldungen: Jeder Verkehrsverbund hat ein eigenes System, VRN und rnv sperren Abrufe aus dem Browser. Die Meldungen des KVV gab es bis zum 30.12.2026
 - Standort: Browser geben ihn nur auf https oder localhost sicher frei. Auf der Online-Seite klappt er am Handy (30.12.2026)
 
 ## Offen

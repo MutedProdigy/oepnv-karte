@@ -110,7 +110,7 @@ const vorQ = {},
   leerL = (f, s) => $(`#${f}L`).innerHTML = `<p class="leer">${s}</p>`;
 
 const findeOrte = async (q) => {
-  const g = await hol(`${T}v1/geocode?text=${enc(q)}&language=de&place=49.2,8.6&placeBias=3&numResults=15`),
+  const g = await hol(`${T}v1/geocode?text=${enc(q)}&language=de&${umgebung()}&numResults=15`),
     A = g.filter((x) => x.type !== 'STOP' || (x.modes || []).some(gruppe)).map((x) => {
       const a = (x.areas || []).find((a) => a.default)?.name || '',
         b = x.type === 'STOP'
@@ -125,7 +125,7 @@ const findeOrte = async (q) => {
         ...(x.type === 'STOP' ? { id: x.id } : {}),
       };
     });
-  return [...new Map(A.map((o) => [o.name + o.o, o])).values()].slice(0, 7);
+  return einmal(A, (o) => o.name + o.o).slice(0, 7);
 };
 
 const zeigL = (f, A, q = '') => {

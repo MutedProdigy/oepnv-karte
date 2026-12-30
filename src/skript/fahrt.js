@@ -45,8 +45,10 @@ function route(hin) {
   );
   if (hin) {
     const v = F.find((v) => v.id === wahl);
-    if (v) karte.setView(ort(v, Date.now()).p, Math.max(12.5, karte.getZoom()));
-    else if (p.length) karte.fitBounds(L.latLngBounds(p).pad(.08), { maxZoom: 14 });
+    springe(() => {
+      if (v) karte.setView(ort(v, Date.now()).p, Math.max(12.5, karte.getZoom()));
+      else if (p.length) karte.fitBounds(L.latLngBounds(p).pad(.08), { maxZoom: 14 });
+    });
   }
 }
 

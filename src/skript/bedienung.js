@@ -1,7 +1,7 @@
 // Bedienung
 function tab(t) {
   offen = t;
-  for (const k of ['sv', 'ro', 'ab', 'st']) {
+  for (const k of ['sv', 'ro', 'ab']) {
     $('#' + k).hidden = k !== t;
     $(`#tabs [data-t=${k}]`).setAttribute('aria-selected', k === t);
   }
@@ -28,17 +28,35 @@ $('#arten').addEventListener('click', (e) => {
   if (hw) wege(hw.h);
 });
 
+// Fehlt die gesuchte Linie im Ausschnitt, zoomt die Karte so weit heraus, wie noch alle Verkehrsmittel geladen werden
+let nurOffen = '';
+
+const nurSichtbar = () => {
+  const b = karte.getBounds(), t = Date.now();
+  return F.some((v) => istNur(v) && b.contains(ort(v, t).p));
+};
+
+function nurSuchen() {
+  if (!nur || !stand || nurSichtbar()) return;
+  const ziel = Math.ceil((karte.getZoom() + Math.log2(Math.sqrt(sichtflaeche() / 11e3))) * 4) / 4;
+  if (ziel < karte.getZoom() - .25) {
+    nurOffen = nur;
+    springe(() => karte.setZoom(ziel));
+  } else nurFehlt();
+}
+
+function nurFehlt() {
+  nurOffen = '';
+  sag(`Linie ${nur} fährt gerade nicht in diesem Ausschnitt`);
+}
+
 $('#nur').addEventListener('input', (e) => {
   nur = linie(e.target.value);
+  nurOffen = '';
   zaehlen();
   zeichnen();
   clearTimeout(nT);
-  if (nur) {
-    nT = setTimeout(() => {
-      const b = karte.getBounds(), t = Date.now();
-      if (!F.some((v) => istNur(v) && b.contains(ort(v, t).p))) heim();
-    }, 700);
-  }
+  nT = setTimeout(nurSuchen, 700);
 });
 
 let nT, hu;
@@ -68,7 +86,7 @@ karte.on('locationfound', async (e) => {
     fillOpacity: 1,
     interactive: false,
   }).addTo(karte);
-  karte.setView(e.latlng, 15);
+  springe(() => karte.setView(e.latlng, 15));
   const { lat: a, lng: o } = e.latlng;
   try {
     const n = (await stops(a - .012, o - .018, a + .012, o + .018)).sort((x, y) =>
@@ -113,7 +131,6 @@ const runde = () => {
       }
     }).catch(() => {});
   }
-  if (Date.now() - mT > 6e5) stoerungen();
 };
 
 setInterval(runde, 6e4);
@@ -147,6 +164,5 @@ strKopf();
 formular();
 tab('sv');
 zaehlen();
-stZeigen();
 $('#tafel').innerHTML = '<p class="leer">Abfahrten werden geladen</p>';
 runde();

@@ -6,7 +6,6 @@
 const wegDa = new Map(),
   tagDa = new Map(),
   WR = { bus: 0, tram: 1, bahn: 2 },
-  RAHMEN = [[48.7, 8], [49.75, 9.3]],
   kurz = (n) => n.replace('Hauptbahnhof', 'Hbf').replace(/,/g, '');
 
 const stehtNoch = (x) => x?.nach && karte.getZoom() === x.nach[1] && karte.getCenter().distanceTo(x.nach[0]) < 50;
@@ -31,7 +30,7 @@ function wegeZu(zurueck) {
   sag('');
   zaehlen();
   bald();
-  if (zurueck && stehtNoch(x)) karte.setView(...x.blick);
+  if (zurueck && stehtNoch(x)) springe(() => karte.setView(...x.blick));
 }
 
 // Alle Abfahrten eines Werktags, gebündelt: je Linie eine Liste ihrer Varianten (Linie und Endpunkte), die längste
@@ -42,18 +41,24 @@ async function linienAb(h) {
   const t = new Date();
   t.setDate(t.getDate() + 7);
   while (t.getDay() !== 2) t.setDate(t.getDate() + 1);
-  t.setHours(4, 0, 0, 0);
-  const q = async (z) =>
-    (await hol(`${T}v6/stoptimes?stopId=${enc(h.id)}&n=24&window=86400&radius=250&language=de&withAlerts=false${z}`))
-      .stopTimes || [];
-  let S = await mitId(h, () => q('&time=' + enc(t.toISOString()))), ersatz = !S.length;
-  if (ersatz) S = await q('');
+  const um = (stunde) => '&time=' + enc(new Date(t.getFullYear(), t.getMonth(), t.getDate(), stunde).toISOString());
+  const q = async (dauer, z) => {
+    const u = `${T}v6/stoptimes?stopId=${enc(h.id)}&n=24&window=${dauer}&radius=250&language=de&withAlerts=false${z}`;
+    return (await hol(u)).stopTimes || [];
+  };
+  // Eine Stunde vorweg zeigt, wie viel los ist. An Großbahnhöfen (Hamburg: 9.400 Abfahrten am Tag) genügen vier Stunden
+  const probe = await mitId(h, () => q(3600, um(7)));
+  let S = probe.length > 250
+    ? [probe, ...await Promise.all([12, 17, 22].map((s) => q(3600, um(s))))].flat()
+    : await q(86400, um(4));
+  const ersatz = !S.length;
+  if (ersatz) S = await q(86400, '');
   K = new Map();
   for (const e of S) {
     const g = gruppe(e.mode);
-    if (!g || g === 'fern' || e.cancelled || e.tripCancelled) continue;
-    const n = nameVon(e.mode, e),
-      A = e.tripFrom,
+    const n = nameVon(e.mode, e);
+    if (!g || !n || g === 'fern' || e.cancelled || e.tripCancelled) continue;
+    const A = e.tripFrom,
       B = e.tripTo,
       a = A?.name || '',
       b = B?.name || e.headsign || '',
@@ -80,17 +85,19 @@ async function linienAb(h) {
 }
 
 // Fahrzeuge, die gerade auf einem der gezeigten Wege unterwegs sind: gleiche Linie und höchstens 300 m vom Weg
-const amWeg = (o, p) =>
-  p.some((b, i) => {
+function amWeg(o, p) {
+  const breite = 111.2, laenge = breite * Math.cos(o[0] * Math.PI / 180);
+  return p.some((b, i) => {
     if (!i) return false;
     const a = p[i - 1],
-      x = (b[1] - a[1]) * 72.6,
-      y = (b[0] - a[0]) * 111.2,
-      u = (o[1] - a[1]) * 72.6,
-      v = (o[0] - a[0]) * 111.2,
+      x = (b[1] - a[1]) * laenge,
+      y = (b[0] - a[0]) * breite,
+      u = (o[1] - a[1]) * laenge,
+      v = (o[0] - a[0]) * breite,
       f = Math.max(0, Math.min(1, (u * x + v * y) / (x * x + y * y || 1)));
     return Math.hypot(u - f * x, v - f * y) < .3;
   });
+}
 
 function wegFahrten() {
   if (!hw?.W.length) return;
@@ -218,7 +225,7 @@ async function wege(h) {
   }
 }
 
-// Kartenausschnitt so, dass alle Wege in der Region zu sehen sind
+// Kartenausschnitt so, dass alle Wege im Umkreis von rund 60 km zu sehen sind, aber nicht weiter draußen als 8,5
 function wegePassen(x) {
   const h = x.h;
   x.fort = false;
@@ -226,7 +233,7 @@ function wegePassen(x) {
   let [s, w, o, r] = [h.p[0], h.p[1], h.p[0], h.p[1]];
   for (const v of x.W) {
     for (const [a, b] of v.p) {
-      if (a > RAHMEN[0][0] && a < RAHMEN[1][0] && b > RAHMEN[0][1] && b < RAHMEN[1][1]) {
+      if (Math.abs(a - h.p[0]) < .55 && Math.abs(b - h.p[1]) < .75) {
         s = Math.min(s, a);
         o = Math.max(o, a);
         w = Math.min(w, b);
@@ -234,10 +241,17 @@ function wegePassen(x) {
       }
     }
   }
-  karte.once('moveend', () => {
-    x.nach = [karte.getCenter(), karte.getZoom()];
+  const b = L.latLngBounds([[s, w], [o, r]]);
+  springe(() => {
+    if (hw !== x) return;
+    karte.once('moveend', () => {
+      x.nach = [karte.getCenter(), karte.getZoom()];
+    });
+    if (karte.getBoundsZoom(b, false, L.point(56, 104)) < 8.5) {
+      const m = karte.project(b.getSouthWest(), 8.5).add(karte.project(b.getNorthEast(), 8.5)).divideBy(2);
+      karte.setView(karte.unproject(m.add([0, -18]), 8.5), 8.5);
+    } else karte.fitBounds(b, { paddingTopLeft: [28, 70], paddingBottomRight: [28, 34], maxZoom: 14 });
   });
-  karte.fitBounds([[s, w], [o, r]], { paddingTopLeft: [28, 70], paddingBottomRight: [28, 34], maxZoom: 14 });
 }
 
 function wegHalte(z) {

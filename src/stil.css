@@ -523,37 +523,6 @@ small {
   font-weight: 700;
 }
 
-/* Störungen */
-details {
-  border-bottom: 1px solid var(--rule);
-}
-
-summary {
-  padding: 12px 14px;
-  cursor: pointer;
-  line-height: 1.3;
-}
-
-summary .l {
-  margin: 0 4px 4px 0;
-  background: var(--gr);
-  color: var(--ongr);
-  min-width: 0;
-  font-size: 13.5px;
-}
-
-summary span.t {
-  display: block;
-  font-weight: 700;
-}
-
-details p {
-  margin: 0 14px 10px;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-  font-size: 15px;
-}
-
 /* Strecken */
 #str {
   display: grid;

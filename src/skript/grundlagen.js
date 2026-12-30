@@ -1,8 +1,6 @@
 // Grundlagen: Adressen, Speicher, Abruf, Namen, Farben und Zeiten
 const T = 'https://api.transitous.org/api/',
-  D = 'de-DELFI_de:',
-  KVV =
-    'https://projekte.kvv-efa.de/sl3-alone/XML_ADDINFO_REQUEST?outputFormat=rapidJSON&filterPublicationStatus=current';
+  D = 'de-DELFI_de:';
 
 const $ = (s) => document.querySelector(s),
   esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'),
@@ -35,42 +33,49 @@ const hol = async (u, ms = 25e3) => {
   }
 };
 
-// Liegt der Punkt p im Vieleck r?
-const drin = (p, r) => {
-  let i = 0;
-  for (let a = 0, b = r.length - 1; a < r.length; b = a++) {
-    if (
-      r[a][0] > p[0] !== r[b][0] > p[0] && p[1] < (r[b][1] - r[a][1]) * (p[0] - r[a][0]) / (r[b][0] - r[a][0]) + r[a][1]
-    ) i = !i;
-  }
-  return i;
-};
+// Entfernung in km, für Deutschland genau genug
+const km = (a, b) => Math.hypot((a[0] - b[0]) * 111.2, (a[1] - b[1]) * 111.2 * Math.cos(a[0] * Math.PI / 180));
 
-const imGebiet = (p) => KREIS.some((k) => drin(p, k[1])),
-  km = (a, b) => Math.hypot((a[0] - b[0]) * 111.2, (a[1] - b[1]) * 72.6);
+// Nur das jeweils erste Element zu jedem Schlüssel k(x)
+const einmal = (L, k) => {
+  const da = new Set();
+  return L.filter((x) => !da.has(k(x)) && da.add(k(x)));
+};
 
 const ART = {
   bahn: ['S-Bahn, Regio', '#2f7d32'],
-  tram: ['Straßenbahn', '#c8102e'],
-  bus: ['Bus', '#7b2d8b'],
+  tram: ['Tram, U-Bahn', '#c8102e'],
+  bus: ['Bus, Fähre', '#7b2d8b'],
   fern: ['Fernzug', '#4a5560'],
 };
 
 const gruppe = (m) =>
   /^(SUBURBAN|REGIONAL|RAIL)/.test(m)
     ? 'bahn'
-    : /^(TRAM|SUBWAY|METRO|CABLE|AERIAL|FUNICULAR)/.test(m)
+    : /^(TRAM|SUBWAY|METRO|CABLE|AERIAL|FUNICULAR|OTHER)/.test(m)
     ? 'tram'
-    : m === 'BUS'
+    : /^(BUS|FERRY)$/.test(m)
     ? 'bus'
     : /^(HIGHSPEED|LONG_DIST|NIGHT)/.test(m)
     ? 'fern'
     : '';
 
-const linie = (n) => String(n || '').replace(/\s*\(\d+\)$/, '').replace(/^RNV\s*/i, '').replace(/_+$/, '').trim();
+// Räumt Liniennamen auf: ohne Zugnummern und Zusätze in Klammern. Von überlangen Namen bleiben erstes Wort und Nummer
+// („EIC 246 Berlin-Warszawa-Express (Ex01)“ wird „EIC 246“, „TGV INOUI 5537“ wird „TGV 5537“)
+const linie = (n) => {
+  n = String(n || '').replace(/\s*\([^)]*\)$/, '').replace(/^RNV\s*/i, '').replace(/_+$/, '').trim();
+  if (n === '?') return '';
+  if (n.length <= 12) return n;
+  const kurz = n.match(/^([A-Za-z]+)\b\D*?(\d+)/);
+  return kurz ? `${kurz[1]} ${kurz[2]}` : n.slice(0, 11).trim() + '…';
+};
 
-// Name einer Fahrt. Die Heidelberger Bergbahn heißt in den Daten „20“, wie eine Buslinie
-const nameVon = (m, x) => /^(AERIAL|FUNICULAR)/.test(m) ? 'Bergbahn' : linie(x.displayName || x.routeShortName);
+// Name einer Fahrt. Berg- und Standseilbahnen heißen in den Daten oft wie eine Buslinie (Heidelberg „20“), und die
+// Wuppertaler Schwebebahn läuft unter „Sonstiges“ als „60“
+const nameVon = (m, x) => {
+  const n = linie(x.displayName || x.routeShortName);
+  return /^(AERIAL|FUNICULAR)/.test(m) ? 'Bergbahn' : m === 'OTHER' && n === '60' ? 'Schwebebahn' : n;
+};
 
 const ziel = (z, n) => {
   z = String(z || '').trim();

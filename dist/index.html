@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- Busse und Bahnen Karlsruhe–Heidelberg. MIT-Lizenz: Nutzung, Änderung und Weitergabe frei, ohne Gewähr. -->
+<!-- Busse und Bahnen in Deutschland. MIT-Lizenz: Nutzung, Änderung und Weitergabe frei, ohne Gewähr. -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Busse und Bahnen Karlsruhe–Heidelberg</title>
-<meta name="description" content="Live-Karte mit Bussen, Straßenbahnen, S-Bahnen und Zügen im Landkreis Karlsruhe und im Rhein-Neckar-Kreis, mit Abfahrten und Störungen.">
+<title>Busse und Bahnen in Deutschland</title>
+<meta name="description" content="Live-Karte mit Bussen, Straßenbahnen, S-Bahnen und Zügen in ganz Deutschland, mit Abfahrten, Routen und Linienwegen.">
 <style>/* required styles */
 
 .leaflet-pane,
@@ -1202,37 +1202,6 @@ small {
   font-weight: 700;
 }
 
-/* Störungen */
-details {
-  border-bottom: 1px solid var(--rule);
-}
-
-summary {
-  padding: 12px 14px;
-  cursor: pointer;
-  line-height: 1.3;
-}
-
-summary .l {
-  margin: 0 4px 4px 0;
-  background: var(--gr);
-  color: var(--ongr);
-  min-width: 0;
-  font-size: 13.5px;
-}
-
-summary span.t {
-  display: block;
-  font-weight: 700;
-}
-
-details p {
-  margin: 0 14px 10px;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-  font-size: 15px;
-}
-
 /* Strecken */
 #str {
   display: grid;
@@ -1519,7 +1488,7 @@ footer p {
     <path d="M17.5 14v22M32.5 14v22M17.5 25h15" stroke="#00632f" stroke-width="5.4" fill="none"/>
   </svg>
   <section>
-    <h1>Busse und Bahnen Karlsruhe–Heidelberg</h1>
+    <h1>Busse und Bahnen in Deutschland</h1>
     <p id="lage" aria-live="polite">Fahrten werden geladen</p>
     <p id="stand">&nbsp;</p>
   </section>
@@ -1541,7 +1510,6 @@ footer p {
     <button type="button" role="tab" data-t="sv">Strecken</button>
     <button type="button" role="tab" data-t="ro">Route</button>
     <button type="button" role="tab" data-t="ab">Abfahrten</button>
-    <button type="button" role="tab" data-t="st">Störungen</button>
   </div>
 
   <div id="sv">
@@ -1600,29 +1568,18 @@ footer p {
     <div id="tafel"></div>
   </div>
 
-  <div id="st" hidden></div>
-
   <footer>
     <p>Positionen sind aus Fahrplan und gemeldeter Verspätung berechnet, nicht per GPS gemessen. Blasse Zeichen fahren ohne Echtzeitdaten nach Plan. Ruftaxis und Fernbusse fehlen.</p>
-    <p>Fahrten und Abfahrten: <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous und seine Datenquellen</a>, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>. Störungen: KVV. Karte und Kreisgrenzen: © BKG, Grenzen vereinfacht.</p>
+    <p>Fahrten und Abfahrten: <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous und seine Datenquellen</a>, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>. Karte: © basemap.de / BKG.</p>
     <p>Diese Seite ist nicht kommerziell und quelloffen unter MIT-Lizenz, <a href="https://github.com/MutedProdigy/oepnv-karte" target="_blank" rel="noopener">Quellcode auf GitHub</a>. Kontakt und Fehler melden: <a href="https://github.com/MutedProdigy/oepnv-karte/issues" target="_blank" rel="noopener">GitHub-Issues</a>.</p>
   </footer>
 </aside>
 
 <script>
 {
-const KREIS=[['Karlsruhe','428,1091 436,1092 427,1072 450,1050 462,1043 466,1045 472,1040 482,1061 520,1031 521,1014 514,1010 512,999 500,993 510,982 510,967 543,960 538,952 524,952 509,942 462,941 455,946 449,945 439,946 452,963 439,971 412,960 388,957 381,974 372,972 343,982 330,992 321,989 321,984 300,991 281,983 277,990 297,1014 309,1050 340,1080 348,1065 358,1071 393,1069 409,1063 416,1071 411,1073 412,1081 428,1091'],
-['Landkreis Karlsruhe','522,1273 526,1265 543,1263 548,1270 575,1262 570,1255 614,1241 626,1244 642,1235 647,1240 663,1233 684,1228 695,1232 701,1227 726,1237 730,1228 736,1230 750,1220 753,1206 784,1198 813,1202 826,1189 818,1158 833,1162 833,1156 842,1150 836,1149 838,1140 831,1140 826,1127 859,1126 870,1132 875,1129 878,1119 888,1117 892,1112 893,1085 867,1077 875,1076 864,1072 876,1070 878,1059 836,1062 842,1059 834,1046 839,1038 813,1034 803,1036 808,1040 797,1045 779,1046 777,1042 764,1041 760,1041 761,1046 755,1045 744,1037 745,1032 733,1027 730,1016 739,1002 724,990 711,989 701,996 672,993 661,1008 648,1002 648,990 626,994 602,986 575,988 569,976 557,970 555,958 538,951 542,936 536,927 554,928 554,920 543,919 534,904 518,900 516,887 526,880 520,869 486,849 468,845 475,840 480,827 494,820 482,820 458,823 444,820 442,814 432,815 435,819 420,829 412,853 405,859 390,850 377,855 361,852 357,845 365,840 332,857 312,858 300,879 288,886 296,894 292,901 299,910 295,913 317,923 349,924 355,935 311,949 295,947 295,950 272,953 260,958 258,969 261,981 277,990 281,983 300,991 321,984 321,989 330,992 343,982 372,972 381,974 388,957 412,960 439,971 452,963 439,946 455,946 462,941 509,942 524,952 538,952 543,960 510,967 510,982 500,993 512,999 514,1010 521,1014 520,1031 482,1061 472,1040 466,1045 462,1043 448,1051 427,1072 436,1092 424,1092 412,1081 411,1073 416,1071 409,1063 393,1069 358,1071 348,1065 340,1080 360,1103 373,1152 369,1169 385,1198 399,1208 405,1221 399,1226 385,1220 391,1236 440,1262 458,1279 487,1290 522,1273'],
-['Heidelberg','746,1460 768,1454 762,1451 767,1437 787,1433 791,1423 794,1405 778,1402 774,1390 763,1388 769,1379 746,1373 730,1372 726,1375 730,1368 726,1359 711,1355 674,1361 674,1358 664,1358 665,1354 652,1354 657,1362 646,1371 640,1370 634,1352 620,1354 625,1359 617,1362 601,1366 607,1377 624,1381 632,1387 648,1389 644,1394 636,1392 631,1414 612,1405 575,1413 573,1424 592,1429 610,1425 629,1443 646,1437 710,1446 715,1452 746,1447 742,1458 746,1460'],
-['Mannheim','473,1585 480,1575 495,1573 526,1548 542,1529 567,1519 583,1519 586,1513 581,1509 588,1502 573,1497 575,1494 556,1491 547,1477 558,1475 570,1463 590,1460 577,1444 585,1441 585,1428 573,1424 574,1416 545,1417 531,1411 523,1418 513,1414 497,1411 508,1433 503,1441 456,1444 443,1450 444,1459 461,1465 464,1470 443,1493 414,1556 422,1583 438,1584 441,1589 449,1591 473,1585'],
-['Rhein-Neckar-Kreis','679,1626 692,1624 694,1619 679,1614 684,1610 687,1613 686,1609 678,1609 677,1614 673,1609 682,1604 691,1607 698,1600 696,1592 684,1590 681,1576 693,1561 691,1556 706,1548 703,1535 736,1525 736,1521 725,1523 728,1518 740,1523 767,1515 777,1518 799,1512 798,1519 809,1526 822,1525 817,1506 834,1491 849,1502 883,1506 900,1504 899,1485 877,1467 863,1467 866,1475 852,1484 826,1470 824,1463 835,1450 837,1430 831,1423 807,1419 807,1411 802,1411 808,1406 803,1403 818,1396 822,1396 830,1408 846,1397 855,1397 872,1412 893,1421 901,1443 913,1438 925,1441 927,1449 950,1455 932,1471 943,1486 955,1482 951,1488 958,1496 952,1506 968,1502 986,1510 992,1503 1012,1503 1015,1498 1041,1499 1050,1519 1065,1530 1084,1526 1070,1509 1086,1500 1074,1490 1059,1485 1053,1487 1060,1482 1059,1477 1052,1482 1043,1475 1025,1472 1049,1445 1019,1426 1024,1421 1016,1418 1016,1415 1009,1414 1000,1418 1001,1427 991,1424 985,1420 989,1400 972,1393 964,1398 948,1395 938,1388 943,1372 952,1371 968,1360 966,1347 971,1342 979,1340 990,1343 995,1336 1002,1338 1012,1334 1034,1320 1051,1323 1043,1316 1057,1306 1049,1293 1022,1299 1027,1285 1038,1286 1042,1278 1019,1266 1015,1262 1021,1257 1015,1255 998,1265 1003,1259 998,1254 1011,1249 1006,1242 989,1241 984,1232 965,1228 957,1213 887,1203 896,1182 876,1179 873,1174 864,1174 818,1195 813,1202 784,1198 753,1206 750,1220 736,1230 730,1228 726,1237 701,1227 695,1232 684,1228 659,1233 652,1240 642,1235 626,1244 614,1241 570,1255 575,1262 548,1270 543,1263 526,1265 521,1277 487,1290 483,1306 454,1316 453,1329 489,1354 501,1376 500,1389 473,1373 465,1376 464,1385 494,1400 497,1411 523,1418 531,1411 545,1417 565,1418 612,1405 631,1414 636,1392 644,1394 648,1389 632,1387 624,1381 607,1377 601,1366 625,1359 620,1354 626,1352 634,1352 640,1370 646,1371 657,1362 652,1354 665,1354 664,1358 674,1358 674,1361 711,1355 724,1357 730,1368 726,1375 730,1372 746,1373 769,1379 763,1388 774,1390 778,1402 794,1405 788,1431 767,1437 762,1451 768,1454 755,1460 742,1458 746,1447 715,1452 710,1446 646,1437 629,1443 610,1425 592,1429 583,1427 585,1441 577,1444 590,1460 570,1463 558,1475 547,1477 556,1491 575,1494 573,1497 588,1502 581,1509 586,1513 581,1520 591,1521 598,1532 608,1528 611,1539 621,1545 603,1593 591,1596 594,1611 650,1621 654,1618 679,1626']]
-.map(([n,s])=>[n,s.split(' ').map(p=>{const[x,y]=p.split(',');return[48+y/1e3,8+x/1e3]})]);
-
 // Grundlagen: Adressen, Speicher, Abruf, Namen, Farben und Zeiten
 const T = 'https://api.transitous.org/api/',
-  D = 'de-DELFI_de:',
-  KVV =
-    'https://projekte.kvv-efa.de/sl3-alone/XML_ADDINFO_REQUEST?outputFormat=rapidJSON&filterPublicationStatus=current';
+  D = 'de-DELFI_de:';
 
 const $ = (s) => document.querySelector(s),
   esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'),
@@ -1655,42 +1612,49 @@ const hol = async (u, ms = 25e3) => {
   }
 };
 
-// Liegt der Punkt p im Vieleck r?
-const drin = (p, r) => {
-  let i = 0;
-  for (let a = 0, b = r.length - 1; a < r.length; b = a++) {
-    if (
-      r[a][0] > p[0] !== r[b][0] > p[0] && p[1] < (r[b][1] - r[a][1]) * (p[0] - r[a][0]) / (r[b][0] - r[a][0]) + r[a][1]
-    ) i = !i;
-  }
-  return i;
-};
+// Entfernung in km, für Deutschland genau genug
+const km = (a, b) => Math.hypot((a[0] - b[0]) * 111.2, (a[1] - b[1]) * 111.2 * Math.cos(a[0] * Math.PI / 180));
 
-const imGebiet = (p) => KREIS.some((k) => drin(p, k[1])),
-  km = (a, b) => Math.hypot((a[0] - b[0]) * 111.2, (a[1] - b[1]) * 72.6);
+// Nur das jeweils erste Element zu jedem Schlüssel k(x)
+const einmal = (L, k) => {
+  const da = new Set();
+  return L.filter((x) => !da.has(k(x)) && da.add(k(x)));
+};
 
 const ART = {
   bahn: ['S-Bahn, Regio', '#2f7d32'],
-  tram: ['Straßenbahn', '#c8102e'],
-  bus: ['Bus', '#7b2d8b'],
+  tram: ['Tram, U-Bahn', '#c8102e'],
+  bus: ['Bus, Fähre', '#7b2d8b'],
   fern: ['Fernzug', '#4a5560'],
 };
 
 const gruppe = (m) =>
   /^(SUBURBAN|REGIONAL|RAIL)/.test(m)
     ? 'bahn'
-    : /^(TRAM|SUBWAY|METRO|CABLE|AERIAL|FUNICULAR)/.test(m)
+    : /^(TRAM|SUBWAY|METRO|CABLE|AERIAL|FUNICULAR|OTHER)/.test(m)
     ? 'tram'
-    : m === 'BUS'
+    : /^(BUS|FERRY)$/.test(m)
     ? 'bus'
     : /^(HIGHSPEED|LONG_DIST|NIGHT)/.test(m)
     ? 'fern'
     : '';
 
-const linie = (n) => String(n || '').replace(/\s*\(\d+\)$/, '').replace(/^RNV\s*/i, '').replace(/_+$/, '').trim();
+// Räumt Liniennamen auf: ohne Zugnummern und Zusätze in Klammern. Von überlangen Namen bleiben erstes Wort und Nummer
+// („EIC 246 Berlin-Warszawa-Express (Ex01)“ wird „EIC 246“, „TGV INOUI 5537“ wird „TGV 5537“)
+const linie = (n) => {
+  n = String(n || '').replace(/\s*\([^)]*\)$/, '').replace(/^RNV\s*/i, '').replace(/_+$/, '').trim();
+  if (n === '?') return '';
+  if (n.length <= 12) return n;
+  const kurz = n.match(/^([A-Za-z]+)\b\D*?(\d+)/);
+  return kurz ? `${kurz[1]} ${kurz[2]}` : n.slice(0, 11).trim() + '…';
+};
 
-// Name einer Fahrt. Die Heidelberger Bergbahn heißt in den Daten „20“, wie eine Buslinie
-const nameVon = (m, x) => /^(AERIAL|FUNICULAR)/.test(m) ? 'Bergbahn' : linie(x.displayName || x.routeShortName);
+// Name einer Fahrt. Berg- und Standseilbahnen heißen in den Daten oft wie eine Buslinie (Heidelberg „20“), und die
+// Wuppertaler Schwebebahn läuft unter „Sonstiges“ als „60“
+const nameVon = (m, x) => {
+  const n = linie(x.displayName || x.routeShortName);
+  return /^(AERIAL|FUNICULAR)/.test(m) ? 'Bergbahn' : m === 'OTHER' && n === '60' ? 'Schwebebahn' : n;
+};
 
 const ziel = (z, n) => {
   z = String(z || '').trim();
@@ -1740,12 +1704,15 @@ const karte = L.map('map', {
   zoomControl: false,
   preferCanvas: true,
   zoomSnap: .25,
-  minZoom: 8.5,
-  maxBounds: [[48.3, 7.2], [50.1, 10.2]],
+  minZoom: 5.25,
+  maxBounds: [[46.6, 4.6], [55.8, 16.2]],
 });
 
 karte.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
 L.control.zoom({ position: 'bottomleft', zoomInTitle: 'Vergrößern', zoomOutTitle: 'Verkleinern' }).addTo(karte);
+
+// Startausschnitt: Karlsruhe bis Heidelberg
+const HEIM = [49.2, 8.6];
 
 const heim = () =>
   karte.fitBounds([[48.95, 8.34], [49.5, 8.74]], {
@@ -1760,9 +1727,23 @@ L.tileLayer(
   { maxZoom: 18, attribution: '© <a href="https://basemap.de">basemap.de</a> / BKG' },
 ).addTo(karte);
 
-KREIS.forEach((k) =>
-  L.polygon(k[1], { color: '#5b8f72', weight: 1.4, opacity: .7, fill: false, interactive: false }).addTo(karte)
-);
+// Leaflet verwirft Kartensprünge, solange eine Zoom-Animation läuft. springe() wartet dann bis zu deren Ende
+let zoomt = false;
+
+karte.on('zoomanim', () => {
+  zoomt = true;
+}).on('zoomend', () => {
+  zoomt = false;
+});
+
+const springe = (f) => zoomt ? karte.once('zoomend', () => setTimeout(() => springe(f))) : f();
+
+// Ortssuche bevorzugt Treffer nahe der Kartenmitte, bei sehr großem Ausschnitt nahe der Startregion.
+// Die Koordinate gehört in place, placeBias ist nur die Gewichtung
+const umgebung = () => {
+  const c = karte.getCenter(), p = karte.getZoom() < 7 ? HEIM : [c.lat, c.lng];
+  return `place=${p[0].toFixed(2)},${p[1].toFixed(2)}&placeBias=3`;
+};
 
 const weg = L.layerGroup().addTo(karte);
 const cv = document.createElement('canvas');
@@ -1794,31 +1775,55 @@ const glatt = (n) => n.toLowerCase().replace(/\s+/g, ''),
 const passt = (v) =>
   (!hw?.T || hw.T.has(v.id)) && !aus.includes(v.g) && (!nur || istNur(v)) || v.id === wahl || rT.has(v.id);
 
-// Datenmenge: nur das Rechteck um die Kreise laden, in der Gesamtansicht mit gröberen Linien (spart fast die Hälfte,
-// Abweichung unter einem Pixel)
-const KASTEN = [Math.min, Math.max].map((f) => [0, 1].map((i) => f(...KREIS.flatMap((k) => k[1]).map((p) => p[i])))),
-  genau = () => karte.getZoom() < 11 ? 4 : 5;
+// Datenmenge: Was geladen wird, hängt von der sichtbaren Fläche ab. Der Dienst filtert nach seiner Zoomstufe:
+// 6 nur Fernzüge, 7 dazu Regionalzüge, 8 dazu S-Bahnen, 11 alles
+const STUFEN = { 6: ['fern'], 7: ['fern', 'bahn'], 8: ['fern', 'bahn'], 11: ['fern', 'bahn', 'tram', 'bus'] };
+
+// Sichtbare Fläche in km²
+function sichtflaeche() {
+  const b = karte.getBounds(), mitte = b.getCenter().lat;
+  return km([b.getSouth(), b.getWest()], [b.getNorth(), b.getWest()]) * km([mitte, b.getWest()], [mitte, b.getEast()]);
+}
+
+function stufe() {
+  const f = sichtflaeche();
+  return f < 12e3 ? 11 : f < 9e4 ? 8 : f < 25e4 ? 7 : 6;
+}
+
+// Genauigkeit der Linienverläufe in Nachkommastellen: weit draußen gröber, die Abweichung bleibt unter einem Pixel
+const genau = () => {
+  const z = karte.getZoom();
+  return z < 6.5 ? 2 : z < 9.5 ? 3 : z < 11 ? 4 : 5;
+};
+
+// Ändert sich die Art, reicht das Geladene nicht mehr. Mit Linienwegen kommt auf großen Ausschnitten die Umgebung
+// der Haltestelle mit allen Verkehrsmitteln dazu
+const umHalt = () => hw && stufe() < 11,
+  artLaden = () => stufe() + (umHalt() ? ' ' + hw.h.id : '');
+
+const rechteck = (b) => {
+  const m = karte.options.maxBounds;
+  return [
+    Math.max(b.getSouth(), m.getSouth()),
+    Math.max(b.getWest(), m.getWest()),
+    Math.min(b.getNorth(), m.getNorth()),
+    Math.min(b.getEast(), m.getEast()),
+  ];
+};
 
 async function fahrzeuge() {
-  const b = karte.getBounds().pad(.12),
-    k = [
-      Math.max(b.getSouth(), KASTEN[0][0]),
-      Math.max(b.getWest(), KASTEN[0][1]),
-      Math.min(b.getNorth(), KASTEN[1][0]),
-      Math.min(b.getEast(), KASTEN[1][1]),
-    ];
-  if (k[0] >= k[2] || k[1] >= k[3]) return;
-  const t = Date.now(),
-    I = (d) => new Date(t + d).toISOString(),
-    z = Math.max(11, Math.floor(karte.getZoom())),
-    pr = genau();
-  geladen = { k, t, pr };
+  const k = rechteck(karte.getBounds().pad(.12)), t = Date.now(), pr = genau();
+  const zeit = (d) => new Date(t + d).toISOString();
+  const teil = (k, z) =>
+    hol([
+      `${T}v6/map/trips?zoom=${z}&min=${k[0].toFixed(4)},${k[1].toFixed(4)}&max=${k[2].toFixed(4)},${k[3].toFixed(4)}`,
+      `&startTime=${zeit(-15e3)}&endTime=${zeit(75e3)}&precision=${pr}`,
+    ].join(''));
+  const teile = [teil(k, stufe())];
+  if (umHalt()) teile.push(teil([hw.h.p[0] - .3, hw.h.p[1] - .45, hw.h.p[0] + .3, hw.h.p[1] + .45], 11));
+  geladen = { k, t, pr, art: artLaden() };
   try {
-    const j = await hol(
-      `${T}v6/map/trips?zoom=${z}&min=${k[0].toFixed(4)},${k[1].toFixed(4)}&max=${k[2].toFixed(4)},${
-        k[3].toFixed(4)
-      }&startTime=${I(-15e3)}&endTime=${I(75e3)}&precision=${pr}`,
-    );
+    const j = (await Promise.all(teile)).flat();
     if (geladen.t !== t) return;
     F = bauen(j, pr);
     if (hw?.T) wegFahrten();
@@ -1830,12 +1835,13 @@ async function fahrzeuge() {
   }
   zaehlen();
   zeichnen();
+  if (nurOffen && nurOffen === nur && !nurSichtbar()) nurFehlt();
 }
 
 // Macht aus den Wegstücken der Antwort eine Liste von Fahrten: id, n Linie, g Verkehrsmittel, c Farbe, rt mit Echtzeit,
 // S Wegstücke mit a/b Abfahrt/Ankunft, sa/sb nach Plan, p Punkte, w Weg in km bis zu jedem Punkt
 function bauen(j, pr) {
-  const M = new Map(), n = Date.now();
+  const M = new Map();
   for (const s of j) {
     const g = gruppe(s.mode), nm = [...new Set(s.trips.map((t) => nameVon(s.mode, t)))].filter(Boolean).join('/');
     if (!g || !nm || s.cancelled) continue;
@@ -1858,19 +1864,22 @@ function bauen(j, pr) {
       nach: s.to.name,
     });
   }
-  let V = [...M.values()];
+  const V = [...M.values()];
   V.forEach((v) => v.S.sort((a, b) => a.a - b.a));
   // dieselbe Fahrt kommt manchmal aus zwei Quellen: gleiche Linie, gleiche Sollzeit, gleicher Ort
-  const N = {};
-  V = V.sort((a, b) => b.rt - a.rt).filter((v) => {
+  const N = {}, spiel = pr < 4 ? 1.6 * 111 / 10 ** pr : 0; // gerundete Punkte liegen weiter auseinander
+  return V.sort((a, b) => b.rt - a.rt).filter((v) => {
     const s = v.S[0], L = N[v.g + v.n] ||= [];
-    if (L.some((o) => o.S.some((x) => x.sa === s.sa && km(x.p[0], s.p[0]) < .12 && km(x.p.at(-1), s.p.at(-1)) < .15))) {
+    if (
+      L.some((o) =>
+        o.S.some((x) => x.sa === s.sa && km(x.p[0], s.p[0]) < .12 + spiel && km(x.p.at(-1), s.p.at(-1)) < .15 + spiel)
+      )
+    ) {
       return false;
     }
     L.push(v);
     return true;
   });
-  return V.filter((v) => imGebiet(ort(v, n).p));
 }
 
 // Wo die Fahrt v zur Zeit t ist: p Punkt, r Richtung, v Verspätung in min, h hält gerade, nach nächster Halt
@@ -1886,7 +1895,7 @@ function ort(v, t) {
   const A = s.p[i - 1], B = s.p[i] || A, l = (s.w[i] ?? 0) - s.w[i - 1], f = l > 0 ? (d - s.w[i - 1]) / l : 0;
   return {
     p: [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f],
-    r: l > 0 ? Math.atan2(-(B[0] - A[0]) * 1.53, B[1] - A[1]) : null,
+    r: l > 0 ? Math.atan2(-(B[0] - A[0]) / Math.cos(A[0] * Math.PI / 180), B[1] - A[1]) : null,
     v: Math.max(0, min(t < s.a ? s.a : s.b, t < s.a ? s.sa : s.sb)),
     h: q <= 0 || q >= 1,
     nach: s.nach,
@@ -1915,7 +1924,8 @@ function zaehlen() {
       : '<span class="lang">Verbindung wird aufgebaut</span>';
   }
   $('#arten').innerHTML = Object.entries(ART).map(([k, [name, c]]) => {
-    const zahl = S.filter((x) => x.v.g === k).length;
+    // Verkehrsmittel, die auf dieser Zoomstufe nicht geladen sind, bekommen einen Strich statt einer Null
+    const zahl = STUFEN[stufe()].includes(k) || hw?.T ? S.filter((x) => x.v.g === k).length : '–';
     return `<button type="button" data-a="${k}" aria-pressed="${!aus.includes(k)}">` +
       `<b><i style="--c:${c}"></i>${zahl}</b>${name}</button>`;
   }).join('');
@@ -1954,7 +1964,8 @@ function zeichnen() {
   }
   if (hw && !wahl) wegHalte(z);
   P = [];
-  const R = { bus: 0, tram: 1, fern: 2, bahn: 3 }, K = [], punkte = [], schilder = [];
+  // Weit draußen haben Fernzüge Vorrang, sonst S-Bahnen und Regionalzüge
+  const weit = z < 8.5, R = { bus: 0, tram: 1, fern: weit ? 4 : 2, bahn: 3 }, K = [], punkte = [], schilder = [];
   for (const v of F.filter(passt).sort((a, b) => (b.id === wahl) - (a.id === wahl) || R[b.g] - R[a.g])) {
     const o = ort(v, t), q = karte.latLngToContainerPoint(o.p);
     if (q.x < -30 || q.y < -30 || q.x > g.x + 30 || q.y > g.y + 30) continue;
@@ -1963,7 +1974,7 @@ function zeichnen() {
     const w = Math.max(cx.measureText(v.n).width + 8, fs + 7),
       h = fs + 6,
       x = { v, o, x: q.x, y: q.y, w, h, fs, an, sp: v.rt && o.v >= 3 ? (o.v >= 10 ? '#c4122f' : '#e87500') : '' };
-    let gross = an || nur || hw?.T || z >= 12.5 || v.g === 'bahn' || v.g === 'fern' && z >= 10.5;
+    let gross = an || nur || hw?.T || z >= 12.5 || v.g === 'bahn' || v.g === 'fern' && (weit || z >= 10.5);
     if (
       gross && !an && z < 14.5 &&
       K.some((k) => Math.abs(k.x - x.x) < (k.w + w) / 2 && Math.abs(k.y - x.y) < (k.h + h) / 2)
@@ -2061,9 +2072,16 @@ const bald = () => {
   }
 };
 
+let letzteStufe = 11;
+
 karte.on('move resize', bald).on('zoomanim', () => cv.style.opacity = 0).on('zoomend', () => {
   cv.style.opacity = 1;
   bald();
+  const neu = stufe();
+  if (neu < letzteStufe && !hw) {
+    sag(`${neu === 6 ? 'Regionalzüge, Bahnen und Busse' : 'Busse, Trams und U-Bahnen'} erscheinen beim Heranzoomen`);
+  }
+  letzteStufe = neu;
 });
 
 let warte;
@@ -2072,11 +2090,10 @@ karte.on('moveend', () => {
   zaehlen();
   clearTimeout(warte);
   warte = setTimeout(() => {
-    const b = karte.getBounds(), k = geladen?.k;
+    const s = rechteck(karte.getBounds()), k = geladen?.k;
     if (
-      !k || Date.now() - geladen.t > 6e4 || genau() > geladen.pr ||
-      Math.max(b.getSouth(), KASTEN[0][0]) < k[0] - 1e-4 || Math.max(b.getWest(), KASTEN[0][1]) < k[1] - 1e-4 ||
-      Math.min(b.getNorth(), KASTEN[1][0]) > k[2] + 1e-4 || Math.min(b.getEast(), KASTEN[1][1]) > k[3] + 1e-4
+      !k || Date.now() - geladen.t > 6e4 || genau() > geladen.pr || artLaden() !== geladen.art ||
+      s[0] < k[0] - 1e-4 || s[1] < k[1] - 1e-4 || s[2] > k[2] + 1e-4 || s[3] > k[3] + 1e-4
     ) fahrzeuge();
     haltLaden();
   }, 700);
@@ -2189,8 +2206,10 @@ function route(hin) {
   );
   if (hin) {
     const v = F.find((v) => v.id === wahl);
-    if (v) karte.setView(ort(v, Date.now()).p, Math.max(12.5, karte.getZoom()));
-    else if (p.length) karte.fitBounds(L.latLngBounds(p).pad(.08), { maxZoom: 14 });
+    springe(() => {
+      if (v) karte.setView(ort(v, Date.now()).p, Math.max(12.5, karte.getZoom()));
+      else if (p.length) karte.fitBounds(L.latLngBounds(p).pad(.08), { maxZoom: 14 });
+    });
   }
 }
 
@@ -2395,8 +2414,9 @@ async function tafel() {
       t = Date.parse(p.departure || p.scheduledDeparture);
     if (!g || !s || t < n - 6e4 || da.has(e.tripId)) continue;
     da.add(e.tripId);
-    const nm = nameVon(e.mode, e),
-      gl = p.track || p.scheduledTrack || '',
+    const nm = nameVon(e.mode, e);
+    if (!nm) continue;
+    const gl = p.track || p.scheduledTrack || '',
       k = gl && (g === 'bahn') ? `${s}|${gl}|${e.headsign}` : e.tripId,
       o = M.get(k);
     if (o) {
@@ -2453,23 +2473,24 @@ $('#suche').addEventListener('input', (e) => {
   }
   sT = setTimeout(async () => {
     try {
-      const g =
-        (await hol(`${T}v1/geocode?text=${enc(q)}&type=STOP&language=de&place=49.2,8.6&placeBias=3&numResults=20`))
-          .filter((x) => (x.modes || []).some(gruppe) && x.lat > 48.7 && x.lat < 49.75 && x.lon > 8 && x.lon < 9.3);
+      const g = await hol(`${T}v1/geocode?text=${enc(q)}&type=STOP&language=de&${umgebung()}&numResults=20`);
       if ($('#suche').value.trim() !== q) return;
-      funde = [...new Map(g.map((x) => [x.name, x])).values()].slice(0, 7).map((x) => ({
-        id: x.id,
-        name: x.name,
-        p: [x.lat, x.lon],
-        o: (x.areas || []).find((a) => a.default)?.name,
-      }));
+      const L = g.filter((x) => (x.modes || []).some(gruppe) && karte.options.maxBounds.contains([x.lat, x.lon]))
+        .map((x) => ({
+          id: x.id,
+          name: x.name,
+          p: [x.lat, x.lon],
+          o: (x.areas || []).find((a) => a.default)?.name,
+        }));
+      // Gleicher Name in verschiedenen Orten sind verschiedene Haltestellen
+      funde = einmal(L, (x) => x.name + '|' + x.o).slice(0, 7);
       $('#treffer').innerHTML = funde.length
         ? funde.map((f, i) =>
           `<button type="button" data-i="${i}">${esc(f.name)}${
             f.o && !f.name.includes(f.o) ? ` <small>${esc(f.o)}</small>` : ''
           }</button>`
         ).join('')
-        : '<p class="leer">Keine Haltestelle in der Region gefunden.</p>';
+        : '<p class="leer">Keine Haltestelle gefunden.</p>';
     } catch {
       $('#treffer').innerHTML = '<p class="leer">Die Suche ist gerade nicht erreichbar.</p>';
     }
@@ -2483,8 +2504,10 @@ $('#treffer').addEventListener('click', (e) => {
   if (b) {
     const f = funde[b.dataset.i];
     setze(f);
-    karte.setView(f.p, Math.max(14, karte.getZoom()), { animate: false });
-    wege(hier);
+    springe(() => {
+      karte.setView(f.p, Math.max(14, karte.getZoom()), { animate: false });
+      wege(hier);
+    });
   }
 });
 
@@ -2496,7 +2519,6 @@ $('#treffer').addEventListener('click', (e) => {
 const wegDa = new Map(),
   tagDa = new Map(),
   WR = { bus: 0, tram: 1, bahn: 2 },
-  RAHMEN = [[48.7, 8], [49.75, 9.3]],
   kurz = (n) => n.replace('Hauptbahnhof', 'Hbf').replace(/,/g, '');
 
 const stehtNoch = (x) => x?.nach && karte.getZoom() === x.nach[1] && karte.getCenter().distanceTo(x.nach[0]) < 50;
@@ -2521,7 +2543,7 @@ function wegeZu(zurueck) {
   sag('');
   zaehlen();
   bald();
-  if (zurueck && stehtNoch(x)) karte.setView(...x.blick);
+  if (zurueck && stehtNoch(x)) springe(() => karte.setView(...x.blick));
 }
 
 // Alle Abfahrten eines Werktags, gebündelt: je Linie eine Liste ihrer Varianten (Linie und Endpunkte), die längste
@@ -2532,18 +2554,24 @@ async function linienAb(h) {
   const t = new Date();
   t.setDate(t.getDate() + 7);
   while (t.getDay() !== 2) t.setDate(t.getDate() + 1);
-  t.setHours(4, 0, 0, 0);
-  const q = async (z) =>
-    (await hol(`${T}v6/stoptimes?stopId=${enc(h.id)}&n=24&window=86400&radius=250&language=de&withAlerts=false${z}`))
-      .stopTimes || [];
-  let S = await mitId(h, () => q('&time=' + enc(t.toISOString()))), ersatz = !S.length;
-  if (ersatz) S = await q('');
+  const um = (stunde) => '&time=' + enc(new Date(t.getFullYear(), t.getMonth(), t.getDate(), stunde).toISOString());
+  const q = async (dauer, z) => {
+    const u = `${T}v6/stoptimes?stopId=${enc(h.id)}&n=24&window=${dauer}&radius=250&language=de&withAlerts=false${z}`;
+    return (await hol(u)).stopTimes || [];
+  };
+  // Eine Stunde vorweg zeigt, wie viel los ist. An Großbahnhöfen (Hamburg: 9.400 Abfahrten am Tag) genügen vier Stunden
+  const probe = await mitId(h, () => q(3600, um(7)));
+  let S = probe.length > 250
+    ? [probe, ...await Promise.all([12, 17, 22].map((s) => q(3600, um(s))))].flat()
+    : await q(86400, um(4));
+  const ersatz = !S.length;
+  if (ersatz) S = await q(86400, '');
   K = new Map();
   for (const e of S) {
     const g = gruppe(e.mode);
-    if (!g || g === 'fern' || e.cancelled || e.tripCancelled) continue;
-    const n = nameVon(e.mode, e),
-      A = e.tripFrom,
+    const n = nameVon(e.mode, e);
+    if (!g || !n || g === 'fern' || e.cancelled || e.tripCancelled) continue;
+    const A = e.tripFrom,
       B = e.tripTo,
       a = A?.name || '',
       b = B?.name || e.headsign || '',
@@ -2570,17 +2598,19 @@ async function linienAb(h) {
 }
 
 // Fahrzeuge, die gerade auf einem der gezeigten Wege unterwegs sind: gleiche Linie und höchstens 300 m vom Weg
-const amWeg = (o, p) =>
-  p.some((b, i) => {
+function amWeg(o, p) {
+  const breite = 111.2, laenge = breite * Math.cos(o[0] * Math.PI / 180);
+  return p.some((b, i) => {
     if (!i) return false;
     const a = p[i - 1],
-      x = (b[1] - a[1]) * 72.6,
-      y = (b[0] - a[0]) * 111.2,
-      u = (o[1] - a[1]) * 72.6,
-      v = (o[0] - a[0]) * 111.2,
+      x = (b[1] - a[1]) * laenge,
+      y = (b[0] - a[0]) * breite,
+      u = (o[1] - a[1]) * laenge,
+      v = (o[0] - a[0]) * breite,
       f = Math.max(0, Math.min(1, (u * x + v * y) / (x * x + y * y || 1)));
     return Math.hypot(u - f * x, v - f * y) < .3;
   });
+}
 
 function wegFahrten() {
   if (!hw?.W.length) return;
@@ -2708,7 +2738,7 @@ async function wege(h) {
   }
 }
 
-// Kartenausschnitt so, dass alle Wege in der Region zu sehen sind
+// Kartenausschnitt so, dass alle Wege im Umkreis von rund 60 km zu sehen sind, aber nicht weiter draußen als 8,5
 function wegePassen(x) {
   const h = x.h;
   x.fort = false;
@@ -2716,7 +2746,7 @@ function wegePassen(x) {
   let [s, w, o, r] = [h.p[0], h.p[1], h.p[0], h.p[1]];
   for (const v of x.W) {
     for (const [a, b] of v.p) {
-      if (a > RAHMEN[0][0] && a < RAHMEN[1][0] && b > RAHMEN[0][1] && b < RAHMEN[1][1]) {
+      if (Math.abs(a - h.p[0]) < .55 && Math.abs(b - h.p[1]) < .75) {
         s = Math.min(s, a);
         o = Math.max(o, a);
         w = Math.min(w, b);
@@ -2724,10 +2754,17 @@ function wegePassen(x) {
       }
     }
   }
-  karte.once('moveend', () => {
-    x.nach = [karte.getCenter(), karte.getZoom()];
+  const b = L.latLngBounds([[s, w], [o, r]]);
+  springe(() => {
+    if (hw !== x) return;
+    karte.once('moveend', () => {
+      x.nach = [karte.getCenter(), karte.getZoom()];
+    });
+    if (karte.getBoundsZoom(b, false, L.point(56, 104)) < 8.5) {
+      const m = karte.project(b.getSouthWest(), 8.5).add(karte.project(b.getNorthEast(), 8.5)).divideBy(2);
+      karte.setView(karte.unproject(m.add([0, -18]), 8.5), 8.5);
+    } else karte.fitBounds(b, { paddingTopLeft: [28, 70], paddingBottomRight: [28, 34], maxZoom: 14 });
   });
-  karte.fitBounds([[s, w], [o, r]], { paddingTopLeft: [28, 70], paddingBottomRight: [28, 34], maxZoom: 14 });
 }
 
 function wegHalte(z) {
@@ -2790,7 +2827,7 @@ $('#lw').addEventListener('click', () => hw ? wegeZu(true) : wege(hier));
 let offen = 'sv';
 const VB = { sv: { I: null, t: 0 }, ro: { I: null, t: 0 } };
 
-const NAH = 'TRAM,SUBWAY,FERRY,BUS,REGIONAL_RAIL,REGIONAL_FAST_RAIL,SUBURBAN,FUNICULAR,AERIAL_LIFT',
+const NAH = 'TRAM,SUBWAY,FERRY,BUS,REGIONAL_RAIL,REGIONAL_FAST_RAIL,SUBURBAN,FUNICULAR,AERIAL_LIFT,OTHER',
   FERN = NAH + ',HIGHSPEED_RAIL,LONG_DISTANCE,NIGHT_RAIL';
 
 // Verbindungen von/nach. o: n Anzahl, um höchste Zahl der Umstiege, t Zeitpunkt, an Ankunft statt Abfahrt, fern mit
@@ -2995,7 +3032,7 @@ function routeKarte(v, fit) {
     fillOpacity: 1,
     interactive: false,
   }).addTo(weg);
-  if (fit) karte.fitBounds(L.latLngBounds(alle).pad(.08), { maxZoom: 16, paddingTopLeft: [0, 50] });
+  if (fit) springe(() => karte.fitBounds(L.latLngBounds(alle).pad(.08), { maxZoom: 16, paddingTopLeft: [0, 50] }));
 }
 
 function routeWeg() {
@@ -3240,7 +3277,7 @@ const vorQ = {},
   leerL = (f, s) => $(`#${f}L`).innerHTML = `<p class="leer">${s}</p>`;
 
 const findeOrte = async (q) => {
-  const g = await hol(`${T}v1/geocode?text=${enc(q)}&language=de&place=49.2,8.6&placeBias=3&numResults=15`),
+  const g = await hol(`${T}v1/geocode?text=${enc(q)}&language=de&${umgebung()}&numResults=15`),
     A = g.filter((x) => x.type !== 'STOP' || (x.modes || []).some(gruppe)).map((x) => {
       const a = (x.areas || []).find((a) => a.default)?.name || '',
         b = x.type === 'STOP'
@@ -3255,7 +3292,7 @@ const findeOrte = async (q) => {
         ...(x.type === 'STOP' ? { id: x.id } : {}),
       };
     });
-  return [...new Map(A.map((o) => [o.name + o.o, o])).values()].slice(0, 7);
+  return einmal(A, (o) => o.name + o.o).slice(0, 7);
 };
 
 const zeigL = (f, A, q = '') => {
@@ -3378,114 +3415,10 @@ $('#hin').addEventListener('click', () => {
   setzNach({ name: hier.name, p: hier.p, id: hier.id });
 });
 
-// Störungen
-let meld = null, mF = '', mT = 0, mAlle = false;
-const REGION = /^(SEV )?(S(?!4[12]$)\d+|\d{1,2}|NL\d*|[156]\d\d|ALT.*)$/;
-
-const klar = (h) =>
-  new DOMParser().parseFromString(
-    String(h || '').replace(/<(script|style)[\s\S]*?<\/\1>/gi, '').replace(/<(br|\/p|\/li|\/div|\/tr)[^>]*>/gi, '\n'),
-    'text/html',
-  ).body.textContent.replace(/[\t\u00a0 ]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{2,}/g, '\n').trim();
-
-async function stoerungen() {
-  try {
-    const j = await hol(KVV);
-    meld = (j.infos?.current || []).map((m) => {
-      const l = m.infoLinks?.[0] || {},
-        V = (m.timestamps?.validity || []).map((v) => ({
-          von: Date.parse(v.from) || 0,
-          bis: v.isOpenEnd ? 0 : Date.parse(v.to) || 0,
-        })),
-        G = V.filter((v) => !v.bis || v.bis > Date.now()).sort((a, b) => a.von - b.von);
-      return {
-        id: String(m.id || l.subtitle || l.title || ''),
-        alt: V.length > 0 && !G.length,
-        mehr: G.length > 1,
-        ...(G[0] || { von: 0, bis: 0 }),
-        t: klar(l.subtitle || l.urlText || l.title),
-        x: klar(l.htmlText || l.content),
-        L: [...new Set((m.affected?.lines || []).map((q) => String(q.number || q.name || '').trim()).filter(Boolean))],
-        neu: Date.parse(m.timestamps?.creation) || 0,
-      };
-    }).filter((m) => m.t && !m.alt).sort((a, b) => b.neu - a.neu);
-    mF = '';
-    mT = Date.now();
-  } catch {
-    mF = 'Die Meldungen des KVV sind gerade nicht abrufbar.';
-  }
-  stZeigen();
-}
-
-const dat = (t) =>
-  new Date(t).toLocaleDateString('de-DE', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'Europe/Berlin',
-  });
-
-function zeitraum(m) {
-  const n = Date.now(), kuenftig = m.von > n;
-  return [
-    [kuenftig ? 'ab ' + dat(m.von) : '', m.bis ? 'bis ' + dat(m.bis) : kuenftig ? '' : 'bis auf Weiteres'].filter(
-      Boolean,
-    )
-      .join(' '),
-    m.mehr ? 'danach weitere Zeiträume' : '',
-    m.neu ? 'gemeldet ' + dat(m.neu) : '',
-    m.neu && n - m.neu < 1728e5 ? uhr(m.neu) + ' Uhr' : '',
-  ].filter(Boolean).join(', ');
-}
-
-function meldung(m, offen) {
-  const linien = m.L.slice(0, 8).map((l) => `<span class="l">${esc(l)}</span>`).join('');
-  return [
-    `<details data-m="${esc(m.id)}"${offen ? ' open' : ''}>`,
-    `<summary>${linien}<span class="t">${esc(m.t)}</span><small>${zeitraum(m)}</small></summary>`,
-    `<p>${esc(m.x)}</p></details>`,
-  ].join('');
-}
-
-const link = (url, text) => `<a href="${url}" target="_blank" rel="noopener">${text}</a>`;
-
-const ANDERE =
-  '<p class="leer">Für Heidelberg, Mannheim und den Rhein-Neckar-Kreis lassen sich die Meldungen hier nicht ' +
-  `einbinden. Sie stehen bei ${link('https://www.vrn.de/', 'VRN')} und ${link('https://www.rnv-online.de/', 'rnv')}, ` +
-  `für Züge bei ${link('https://www.bahn.de/', 'bahn.de')}.</p>`;
-
-function stZeigen() {
-  const leer = (text) => `<p class="leer">${text}</p>`;
-  // Aufgeklappte Meldungen bleiben beim Auffrischen offen
-  const auf = new Set([...document.querySelectorAll('#st details[open]')].map((d) => d.dataset.m));
-  const region = (meld || []).filter((m) => !m.L.length || m.L.length <= 25 && m.L.some((l) => REGION.test(l)));
-  const teile = [mF && leer(mF)];
-  if (meld) {
-    const weitere = meld.length - region.length;
-    teile.push(leer('Karlsruher Verkehrsverbund, neueste zuerst'));
-    teile.push(
-      (mAlle ? meld : region).map((m) => meldung(m, auf.has(m.id))).join('') || leer('Zurzeit keine Meldung.'),
-    );
-    if (weitere) {
-      const text = mAlle ? 'Nur Region zeigen' : `Weitere KVV-Meldungen zeigen (${weitere})`;
-      teile.push(leer(`<button class="kn" id="mehr" type="button">${text}</button>`));
-    }
-  } else if (!mF) teile.push(leer('Meldungen werden geladen'));
-  $('#tabs [data-t=st]').textContent = 'Störungen' + (meld ? ` (${region.length})` : '');
-  $('#st').innerHTML = teile.join('') + ANDERE;
-}
-
-$('#st').addEventListener('click', (e) => {
-  if (e.target.id === 'mehr') {
-    mAlle = !mAlle;
-    stZeigen();
-  }
-});
-
 // Bedienung
 function tab(t) {
   offen = t;
-  for (const k of ['sv', 'ro', 'ab', 'st']) {
+  for (const k of ['sv', 'ro', 'ab']) {
     $('#' + k).hidden = k !== t;
     $(`#tabs [data-t=${k}]`).setAttribute('aria-selected', k === t);
   }
@@ -3512,17 +3445,35 @@ $('#arten').addEventListener('click', (e) => {
   if (hw) wege(hw.h);
 });
 
+// Fehlt die gesuchte Linie im Ausschnitt, zoomt die Karte so weit heraus, wie noch alle Verkehrsmittel geladen werden
+let nurOffen = '';
+
+const nurSichtbar = () => {
+  const b = karte.getBounds(), t = Date.now();
+  return F.some((v) => istNur(v) && b.contains(ort(v, t).p));
+};
+
+function nurSuchen() {
+  if (!nur || !stand || nurSichtbar()) return;
+  const ziel = Math.ceil((karte.getZoom() + Math.log2(Math.sqrt(sichtflaeche() / 11e3))) * 4) / 4;
+  if (ziel < karte.getZoom() - .25) {
+    nurOffen = nur;
+    springe(() => karte.setZoom(ziel));
+  } else nurFehlt();
+}
+
+function nurFehlt() {
+  nurOffen = '';
+  sag(`Linie ${nur} fährt gerade nicht in diesem Ausschnitt`);
+}
+
 $('#nur').addEventListener('input', (e) => {
   nur = linie(e.target.value);
+  nurOffen = '';
   zaehlen();
   zeichnen();
   clearTimeout(nT);
-  if (nur) {
-    nT = setTimeout(() => {
-      const b = karte.getBounds(), t = Date.now();
-      if (!F.some((v) => istNur(v) && b.contains(ort(v, t).p))) heim();
-    }, 700);
-  }
+  nT = setTimeout(nurSuchen, 700);
 });
 
 let nT, hu;
@@ -3552,7 +3503,7 @@ karte.on('locationfound', async (e) => {
     fillOpacity: 1,
     interactive: false,
   }).addTo(karte);
-  karte.setView(e.latlng, 15);
+  springe(() => karte.setView(e.latlng, 15));
   const { lat: a, lng: o } = e.latlng;
   try {
     const n = (await stops(a - .012, o - .018, a + .012, o + .018)).sort((x, y) =>
@@ -3597,7 +3548,6 @@ const runde = () => {
       }
     }).catch(() => {});
   }
-  if (Date.now() - mT > 6e5) stoerungen();
 };
 
 setInterval(runde, 6e4);
@@ -3631,7 +3581,6 @@ strKopf();
 formular();
 tab('sv');
 zaehlen();
-stZeigen();
 $('#tafel').innerHTML = '<p class="leer">Abfahrten werden geladen</p>';
 runde();
 }
