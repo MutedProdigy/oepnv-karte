@@ -1,0 +1,831 @@
+/* Farben, hell und dunkel */
+:root {
+  color-scheme: light dark;
+  --kopf: light-dark(#ffd800,#123d24);
+  --kink: light-dark(#0b3d1e,#ffe14d);
+  --gr: light-dark(#00632f,#7fd69b);
+  --ongr: light-dark(#fff,#0c1f13);
+  --bg: light-dark(#fff,#191b1a);
+  --ink: light-dark(#14181a,#eceeec);
+  --mut: light-dark(#555e5a,#a8b0ac);
+  --rule: light-dark(#d9dedb,#343937);
+  --sel: light-dark(#fff6c2,#2c3a2f);
+  --spaet: light-dark(#b34f00,#ffa04d);
+  --rot: light-dark(#c4122f,#ff7b8a);
+}
+
+:root[data-theme=light] {
+  color-scheme: light;
+}
+
+:root[data-theme=dark] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+[hidden] {
+  display: none!important;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.45 "Istok Web",Frutiger,"Segoe UI",system-ui,sans-serif;
+  font-variant-numeric: tabular-nums;
+  display: grid;
+  grid: auto minmax(0,40fr) minmax(0,60fr)/minmax(0,1fr);
+  height: 100dvh;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: start;
+}
+
+a {
+  color: var(--gr);
+}
+
+:focus-visible {
+  outline: 3px solid #1a73e8;
+  outline-offset: 2px;
+}
+
+/* Kopf mit Fahrtenzahl und Stand */
+header {
+  background: var(--kopf);
+  color: var(--kink);
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  grid-column: 1/-1;
+}
+
+header > svg {
+  width: 50px;
+  height: 50px;
+  flex: none;
+}
+
+header section {
+  flex: 1;
+}
+
+h1 {
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.2;
+  margin: 0;
+}
+
+#lage {
+  font-size: clamp(21px,5.6vw,29px);
+  font-weight: 700;
+  line-height: 1.12;
+  margin: 1px 0 2px;
+}
+
+#stand {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.kurz {
+  display: none;
+}
+
+/* Karte */
+#feld {
+  position: relative;
+}
+
+#map {
+  position: absolute;
+  inset: 0;
+  background: light-dark(#e9ebea,#262928);
+  font: inherit;
+}
+
+#fz {
+  position: absolute;
+  inset: 0;
+  z-index: 450;
+  pointer-events: none;
+}
+
+.leaflet-container a {
+  color: var(--gr);
+}
+
+.leaflet-container .leaflet-control-attribution {
+  background: light-dark(#ffffffd9,#191b1ad9);
+  color: var(--mut);
+  font-size: 11px;
+}
+
+.leaflet-bar a,
+.leaflet-bar a:hover {
+  background: var(--bg)!important;
+  color: var(--ink)!important;
+  border-color: var(--rule)!important;
+}
+
+.leaflet-touch .leaflet-bar a {
+  width: 40px;
+  height: 40px;
+  line-height: 40px;
+}
+
+#oben {
+  position: absolute;
+  z-index: 500;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+#oben > * {
+  pointer-events: auto;
+  background: var(--bg);
+  border: 2px solid light-dark(#0003,#fff3);
+  border-radius: 8px;
+  height: 44px;
+  padding: 0 12px;
+}
+
+#nur {
+  width: 160px;
+  font-size: 16px;
+}
+
+#ort {
+  font-weight: 700;
+  font-size: 15px;
+}
+
+#hinweis {
+  position: absolute;
+  z-index: 500;
+  left: 64px;
+  right: 10px;
+  bottom: 26px;
+  margin: auto;
+  width: fit-content;
+  max-width: calc(100% - 74px);
+  background: var(--ink);
+  color: var(--bg);
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+#hinweis:empty {
+  display: none;
+}
+
+/* Seitenleiste: Verkehrsmittel und Reiter */
+aside {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid var(--rule);
+}
+
+#arten {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  border-bottom: 1px solid var(--rule);
+}
+
+#arten button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding: 8px 2px 7px;
+  font-size: 13.5px;
+  line-height: 1.15;
+  border-bottom: 4px solid transparent;
+  text-align: center;
+}
+
+#arten b {
+  font-size: 21px;
+  line-height: 1.2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#arten i {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+#arten [aria-pressed=true] {
+  border-color: var(--gr);
+}
+
+#arten [aria-pressed=false] {
+  color: var(--mut);
+}
+
+#arten [aria-pressed=false] i {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--mut);
+}
+
+#tabs {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  gap: 4px;
+  padding: 10px 14px;
+  background: var(--bg);
+}
+
+#tabs button {
+  flex: auto;
+  text-align: center;
+  min-height: 42px;
+  padding: 0 4px;
+  border-radius: 7px;
+  border: 1px solid var(--rule);
+  font-weight: 700;
+  font-size: 14.5px;
+  white-space: nowrap;
+}
+
+#tabs [aria-selected=true] {
+  background: var(--gr);
+  color: var(--ongr);
+  border-color: var(--gr);
+}
+
+/* Abfahrten */
+#favs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 14px 10px;
+  scrollbar-width: thin;
+}
+
+#favs button {
+  flex: none;
+  min-height: 42px;
+  padding: 0 13px;
+  border-radius: 21px;
+  border: 1px solid var(--rule);
+  font-size: 15px;
+}
+
+#favs [aria-pressed=true] {
+  background: var(--sel);
+  border-color: var(--gr);
+  font-weight: 700;
+}
+
+#sucht {
+  padding: 0 14px 8px;
+}
+
+#suche {
+  width: 100%;
+  height: 46px;
+  border: 1px solid var(--mut);
+  border-radius: 8px;
+  background: none;
+  padding: 0 12px;
+  font-size: 16px;
+}
+
+#treffer button {
+  display: block;
+  width: 100%;
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--rule);
+}
+
+#treffer small {
+  color: var(--mut);
+}
+
+.hk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 14px 2px;
+}
+
+.hk h2 {
+  flex: 1 0 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.hk .kn {
+  flex: 1 0 auto;
+  text-align: center;
+  padding: 0 8px;
+}
+
+.kn[aria-pressed=true] {
+  background: var(--sel);
+  border-color: var(--gr);
+}
+
+h2 {
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.kn {
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  font-size: 15px;
+  font-weight: 700;
+  flex: none;
+}
+
+ul,
+ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+#tafel button {
+  display: grid;
+  grid-template-columns: minmax(58px,max-content) minmax(0,1fr) auto;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--rule);
+}
+
+#tafel .z {
+  display: block;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+small {
+  font-size: 14px;
+  color: var(--mut);
+}
+
+.m {
+  text-align: right;
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.m small {
+  display: block;
+  font-weight: 400;
+}
+
+.l {
+  display: inline-block;
+  min-width: 46px;
+  max-width: 100%;
+  text-align: center;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.25;
+  padding: 3px 6px;
+  border-radius: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px #0002;
+}
+
+.sp {
+  color: var(--spaet);
+  font-weight: 700;
+}
+
+.ro {
+  color: var(--rot);
+  font-weight: 700;
+}
+
+.ok {
+  color: var(--gr);
+}
+
+#tafel .aus .z,
+#tafel .aus .m {
+  text-decoration: line-through;
+}
+
+/* Einzelne Fahrt */
+#fahrt {
+  background: var(--sel);
+  padding: 12px 0 6px;
+  border-bottom: 2px solid var(--gr);
+}
+
+#fahrt .kp {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 0 14px;
+}
+
+#fahrt .kp h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+#fahrt p {
+  margin: 6px 14px;
+}
+
+#fahrt ol {
+  margin: 8px 14px 6px;
+}
+
+#fahrt li {
+  display: grid;
+  grid-template-columns: 50px 18px minmax(0,1fr) auto;
+  gap: 8px;
+  line-height: 1.3;
+  font-size: 15.5px;
+  padding-bottom: 9px;
+  position: relative;
+}
+
+#fahrt li i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 3px solid var(--c);
+  background: var(--bg);
+  margin-top: 3px;
+  z-index: 1;
+}
+
+#fahrt li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 63px;
+  top: 8px;
+  bottom: -8px;
+  width: 4px;
+  background: var(--c);
+}
+
+#fahrt li.weg {
+  opacity: .55;
+}
+
+#fahrt li.da i {
+  background: var(--c);
+}
+
+#fahrt li.da {
+  font-weight: 700;
+}
+
+/* Störungen */
+details {
+  border-bottom: 1px solid var(--rule);
+}
+
+summary {
+  padding: 12px 14px;
+  cursor: pointer;
+  line-height: 1.3;
+}
+
+summary .l {
+  margin: 0 4px 4px 0;
+  background: var(--gr);
+  color: var(--ongr);
+  min-width: 0;
+  font-size: 13.5px;
+}
+
+summary span.t {
+  display: block;
+  font-weight: 700;
+}
+
+details p {
+  margin: 0 14px 10px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+
+/* Strecken */
+#str {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 8px;
+  padding: 2px 14px 8px;
+}
+
+#str button {
+  min-height: 54px;
+  padding: 6px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  line-height: 1.2;
+  font-size: 15px;
+}
+
+#str [aria-pressed=true] {
+  background: var(--sel);
+  border-color: var(--gr);
+  font-weight: 700;
+}
+
+/* Route: Formular */
+#rf {
+  display: grid;
+  grid-template-columns: 46px minmax(0,1fr) 46px;
+  gap: 8px;
+  align-items: center;
+  padding: 2px 14px 10px;
+}
+
+#rf input:not([type=checkbox]),
+#rf select {
+  height: 46px;
+  width: 100%;
+  border: 1px solid var(--mut);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 0 12px;
+  font: inherit;
+}
+
+#rf .ic {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+
+#rf .ic svg {
+  width: 24px;
+  height: 24px;
+  stroke: var(--gr);
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#rf .tr {
+  grid-column: 2/-1;
+}
+
+#rf .tr:empty {
+  display: none;
+}
+
+#rf .tr button {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--rule);
+  line-height: 1.25;
+}
+
+#rf .br {
+  grid-column: 1/-1;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 32px;
+}
+
+#rf .br > * {
+  flex: 1;
+}
+
+#rf input[type=checkbox] {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  accent-color: var(--gr);
+}
+
+#rf .hb {
+  grid-column: 1/-1;
+  min-height: 48px;
+  border-radius: 8px;
+  background: var(--gr);
+  color: var(--ongr);
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Verbindungen in „Strecken“ und „Route“ */
+.v {
+  border-top: 1px solid var(--rule);
+}
+
+.v.an {
+  background: var(--sel);
+}
+
+.v > button {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 4px 12px;
+  width: 100%;
+  padding: 11px 14px;
+  line-height: 1.3;
+}
+
+.v .ze {
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.v .ze span {
+  font-size: 15px;
+}
+
+.v .li {
+  grid-column: 1/-1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  align-items: center;
+}
+
+.v .li .l {
+  min-width: 0;
+}
+
+.vd {
+  padding: 0 14px 12px;
+}
+
+.vd > div {
+  display: grid;
+  grid-template-columns: 52px minmax(0,1fr);
+  gap: 2px 10px;
+  padding: 8px 0;
+  border-top: 1px dashed var(--rule);
+  line-height: 1.35;
+}
+
+.vd small {
+  display: block;
+}
+
+.vd .l {
+  vertical-align: middle;
+}
+
+.vd .kn {
+  min-height: 38px;
+  font-size: 14px;
+  margin-top: 5px;
+  background: var(--bg);
+}
+
+.v.aus .ze {
+  text-decoration: line-through;
+}
+
+/* Hinweise und Fußzeile */
+.leer {
+  margin: 10px 14px;
+  color: var(--mut);
+}
+
+footer {
+  padding: 16px 14px 28px;
+  font-size: 14px;
+  color: var(--mut);
+}
+
+footer p {
+  margin: 0 0 8px;
+  max-width: 66ch;
+}
+
+/* Handy: kein Kopfbalken, die Karte beginnt oben. Fahrtenzahl, Verspätungen und Fehlermeldung stehen als Zeile darunter */
+@media (max-width:859px) {
+  body {
+    grid: minmax(0,40fr) auto minmax(0,60fr)/minmax(0,1fr);
+  }
+  #feld {
+    grid-row: 1;
+  }
+  header {
+    grid-row: 2;
+    background: none;
+    color: inherit;
+    padding: 6px 14px 5px;
+  }
+  aside {
+    grid-row: 3;
+  }
+  header > svg,
+  .lang {
+    display: none;
+  }
+  .kurz {
+    display: inline;
+  }
+  h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  header section {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 10px;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  #lage {
+    font-size: 15px;
+    line-height: 1.3;
+    margin: 0;
+  }
+}
+
+@media (min-width:860px) {
+  body {
+    grid: auto minmax(0,1fr)/410px minmax(0,1fr);
+  }
+  aside {
+    grid-row: 2;
+    grid-column: 1;
+    border: 0;
+    border-right: 1px solid var(--rule);
+  }
+  #feld {
+    grid-row: 2;
+    grid-column: 2;
+  }
+}
+
+:root[data-theme=dark] .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(1.05) contrast(.82);
+}
+
+@media (prefers-color-scheme:dark) {
+  :root:not([data-theme=light]) .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(1.05) contrast(.82);
+  }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none!important;
+    transition: none!important;
+  }
+}

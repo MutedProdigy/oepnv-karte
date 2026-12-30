@@ -1,0 +1,7 @@
+{
+  "fmt": {
+    "lineWidth": 120,
+    "singleQuote": true,
+    "include": ["src/skript/", "src/stil.css"]
+  }
+}

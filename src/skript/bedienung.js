@@ -1,0 +1,152 @@
+// Bedienung
+function tab(t) {
+  offen = t;
+  for (const k of ['sv', 'ro', 'ab', 'st']) {
+    $('#' + k).hidden = k !== t;
+    $(`#tabs [data-t=${k}]`).setAttribute('aria-selected', k === t);
+  }
+  if (rv && rv.wo !== t) routeWeg();
+  if (hw && t !== 'ab') wegeZu();
+  const d = $('#' + t).getBoundingClientRect().top - $('#tabs').getBoundingClientRect().bottom;
+  if (d < 0) $('aside').scrollTop += d;
+  if (t === 'sv' && !VB.sv.laedt && Date.now() - VB.sv.t > 6e4) strecke();
+  if (t === 'ab' && tafelL !== hier && Date.now() - tafelT > 5e4) tafel();
+}
+
+$('#tabs').addEventListener('click', (e) => {
+  if (e.target.dataset.t) tab(e.target.dataset.t);
+});
+
+$('#arten').addEventListener('click', (e) => {
+  const a = e.target.closest('button')?.dataset.a;
+  if (!a) return;
+  aus = aus.includes(a) ? aus.filter((x) => x !== a) : [...aus, a];
+  mem.set('aus', aus);
+  zaehlen();
+  zeichnen();
+  $(`[data-a=${a}]`).focus();
+  if (hw) wege(hw.h);
+});
+
+$('#nur').addEventListener('input', (e) => {
+  nur = linie(e.target.value);
+  zaehlen();
+  zeichnen();
+  clearTimeout(nT);
+  if (nur) {
+    nT = setTimeout(() => {
+      const b = karte.getBounds(), t = Date.now();
+      if (!F.some((v) => istNur(v) && b.contains(ort(v, t).p))) heim();
+    }, 700);
+  }
+});
+
+let nT, hu;
+
+const sag = (t, ms = 6e3) => {
+  clearTimeout(hu);
+  $('#hinweis').textContent = t;
+  hu = setTimeout(() => $('#hinweis').textContent = '', ms);
+};
+
+let ich;
+
+$('#ort').addEventListener('click', () => {
+  sag('Standort wird gesucht', 12e3);
+  karte.locate({ timeout: 1e4 });
+});
+
+karte.on('locationfound', async (e) => {
+  hand++;
+  sag('');
+  ich?.remove();
+  ich = L.circleMarker(e.latlng, {
+    radius: 8,
+    color: '#fff',
+    weight: 3,
+    fillColor: '#1a73e8',
+    fillOpacity: 1,
+    interactive: false,
+  }).addTo(karte);
+  karte.setView(e.latlng, 15);
+  const { lat: a, lng: o } = e.latlng;
+  try {
+    const n = (await stops(a - .012, o - .018, a + .012, o + .018)).sort((x, y) =>
+      km(x.p, [a, o]) - km(y.p, [a, o])
+    )[0];
+    if (n) {
+      if (hw) wegeZu();
+      setze(n);
+      tab('ab');
+    } else sag('Keine Haltestelle im Umkreis von gut einem Kilometer.');
+  } catch {
+    sag('Haltestellen sind gerade nicht abrufbar.');
+  }
+}).on(
+  'locationerror',
+  (e) =>
+    sag(
+      e.code === 1
+        ? 'Der Browser hat den Standort nicht freigegeben.'
+        : 'Standort nicht verfügbar. Er braucht meist eine https-Adresse.',
+    ),
+);
+
+karte.on('contextmenu', (e) => {
+  setzNach({ name: 'Punkt auf der Karte', p: [e.latlng.lat, e.latlng.lng] });
+});
+
+const runde = () => {
+  if (document.hidden) return;
+  fahrzeuge();
+  if (offen === 'ab') tafel();
+  if (offen === 'sv' && !VB.sv.laedt && Date.now() - VB.sv.t > 11e4) strecke();
+  if (offen === 'ro' && VB.ro.I && !VB.ro.laedt && VB.ro.frage?.art === 'jetzt' && Date.now() - VB.ro.t > 11e4) {
+    suche(true);
+  }
+  if (trip) {
+    const id = wahl;
+    hol(T + 'v6/trip?tripId=' + enc(id) + '&language=de').then((j) => {
+      if (wahl === id) {
+        trip = j.legs[0];
+        fahrtZeigen();
+      }
+    }).catch(() => {});
+  }
+  if (Date.now() - mT > 6e5) stoerungen();
+};
+
+setInterval(runde, 6e4);
+
+setInterval(() => {
+  if (!document.hidden) {
+    zeichnen();
+    restzeiten();
+  }
+}, 1000);
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && Date.now() - stand > 5e4) runde();
+});
+
+let erst = true;
+
+new ResizeObserver(() => {
+  karte.invalidateSize();
+  if (erst) {
+    erst = false;
+    heim();
+  }
+  bald();
+}).observe($('#feld'));
+
+document.fonts?.ready.then(bald);
+kopf();
+tafel();
+strKopf();
+formular();
+tab('sv');
+zaehlen();
+stZeigen();
+$('#tafel').innerHTML = '<p class="leer">Abfahrten werden geladen</p>';
+runde();

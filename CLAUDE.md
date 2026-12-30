@@ -1,22 +1,27 @@
 # ÖPNV-Karte Karlsruhe–Heidelberg
 
-Live-Karte für Busse und Bahnen im Landkreis Karlsruhe und im Rhein-Neckar-Kreis (mit Karlsruhe, Heidelberg, Mannheim), dazu Strecken-Favoriten, Routenplaner, Abfahrten und Störungen. Eine einzige HTML-Datei ohne Server. Übernommen aus einem Claude-Chat, Stand 30.12.2026.
+Live-Karte für Busse und Bahnen im Landkreis Karlsruhe und im Rhein-Neckar-Kreis (mit Karlsruhe, Heidelberg, Mannheim), dazu Strecken-Favoriten, Routenplaner, Abfahrten und Störungen. Eine einzige HTML-Datei ohne Server.
 
 Autoverkehr ist ausdrücklich nicht gewünscht. Sprache von Oberfläche und Code: Deutsch.
 
 ## Aufbau
 
-- `src/index.html`: Markup, CSS und das ganze Skript. Drei Marken füllt das Bau-Skript: `<!--LEAFLET-->`, `/*FONTS*/`, `/*KREIS*/`
+- `src/index.html`: Markup. Drei Marken füllt das Bau-Skript: `<!--LEAFLET-->`, `/*STIL*/`, `/*SKRIPT*/`
+- `src/stil.css`: Gestaltung, nach Bereichen gegliedert
+- `src/skript/`: das Skript in Teilen. `build.py` setzt sie in fester Reihenfolge zu einem gemeinsamen Block zusammen, es sind keine Module: Was ein Teil auf oberster Ebene anlegt, sehen alle. Neue Teile in `SKRIPTE` eintragen
+  - `grundlagen.js` Adressen, Speicher, Abruf, Namen und Zeiten, `karte.js` Leaflet, `fahrzeuge.js` gemeinsamer Zustand, Fahrzeuge und Haltestellen auf der Karte, `fahrt.js` einzelne Fahrt
+  - `abfahrten.js`, `linienwege.js`, `verbindungen.js` (mit „Strecken“), `route.js`, `stoerungen.js`, `bedienung.js` Reiter, Filter, Standort, Takt und Start
 - `src/kreise.js`: Kreisgrenzen (BKG, vereinfacht) als Tausendstelgrad ab 8° Ost, 48° Nord
 - `vendor/`: Leaflet 1.9.4 und Schrift Istok Web, beides wird eingebettet
-- `dist/index.html`: Ergebnis, nicht von Hand ändern. `dist/webseite.zip` ist dasselbe als ZIP
-- `.github/workflows/seite.yml`: baut bei jedem Push auf `main` und veröffentlicht auf GitHub Pages
+- `dist/index.html`: Ergebnis, nicht von Hand ändern, aber mit einchecken. `dist/webseite.zip` ist dasselbe als ZIP
+- `.github/workflows/seite.yml`: baut und testet bei jedem Push. Nur wenn alles durchläuft, wird `main` auf GitHub Pages veröffentlicht. Passt `dist/index.html` nicht zu `src/`, bricht der Ablauf ab
 - `tests/`: `attrappe.py` baut die Antworten der Dienste nach, `test_seite.py` bedient die Seite, `test_fehler.py` prüft die am 30.12.2026 behobenen Fehler einzeln (mit einer älteren `index.html` als Argument auch zur Gegenprobe)
 
 ## Befehle
 
 ```bash
 python3 build.py                                   # braucht nur Python
+deno fmt                                           # Skript und Stil umbrechen, Regeln in deno.json
 python3 -m venv .venv && .venv/bin/pip install playwright   # einmalig
 .venv/bin/python tests/test_seite.py               # nach dem Bauen
 .venv/bin/python tests/test_fehler.py              # ebenso, beide können gleichzeitig laufen
@@ -52,7 +57,7 @@ Quelle: https://transitous.org/api/. Vor Änderungen am Abrufverhalten dort nach
 
 - Erstes Öffnen rund 1 MB, davon 0,5 MB Kartenbilder (bleiben drei Tage im Zwischenspeicher). Danach fast nur `map/trips`: Gesamtansicht rund 0,3 MB pro Minute, Innenstadt 0,13 MB. Im Hintergrund ruht der Abruf
 - Gesamtansicht (Zoom unter 11) lädt mit `precision=4`, näher heran mit 5. Das spart fast die Hälfte und weicht höchstens 45 m ab, das ist weniger als ein Pixel. Beim Hineinzoomen wird sofort genau nachgeladen
-- Bringt nichts: mehrere kleine Rechtecke (doppelte Fahrten), `modes` (wird vom Dienst noch nicht beachtet). Möglich, aber von Cons nicht gewünscht: Gesamtansicht nur alle 2 min abrufen, spart weitere rund 45 %
+- Bringt nichts: mehrere kleine Rechtecke (doppelte Fahrten), `modes` (wird vom Dienst noch nicht beachtet). Möglich, aber nicht gewünscht: Gesamtansicht nur alle 2 min abrufen, spart weitere rund 45 %
 
 ## Eigenheiten der Daten
 
@@ -61,8 +66,8 @@ Quelle: https://transitous.org/api/. Vor Änderungen am Abrufverhalten dort nach
 - Dieselbe Fahrt kommt manchmal aus zwei Quellen oder steht an zwei benachbarten Steigen. `bauen()` und `tafel()` entfernen das
 - S2 und S3 stehen teils zur selben Minute mit verschiedener Verspätung im Plan. Unter „Strecken“ bleiben sie bewusst getrennt
 - Ausgeblendet: Ruftaxi (ODM), Fernbus (COACH), Mitfahrgelegenheit, Flugzeug
-- Verbindungen Bad Schönborn: `strecke()` fragt nur den Bahnhof Kronau ab, dort halten S2, S3 und RE73. Bad Schönborn Süd braucht Cons nicht (30.12.2026)
-- Haltestellen-IDs: Kronau `de:08215:1863`, Bruchsal `de:08215:1856`, Karlsruhe Hbf `de:08212:90`, Heidelberg Hbf `de:08221:1160`, Wiesloch-Walldorf `de:08226:4252`, jeweils mit Vorsatz `de-DELFI_`. Ändert sich eine, greifen Koordinaten oder Namenssuche
+- „Strecken“ ist eine feste Auswahl (`STR` in `verbindungen.js`), jede fragt genau einen Bahnhof je Ort ab
+- Die IDs der voreingestellten Haltestellen stehen in `abfahrten.js` und `verbindungen.js`, mit Vorsatz `de-DELFI_`. Ändert sich eine, greifen Koordinaten oder Namenssuche
 - `/trip` nennt als `headsign` das Fahrziel vom ersten Halt („Speyer Hbf“ bei einer S3 Germersheim–Karlsruhe). Die Fahrtansicht zeigt deshalb `tripTo`
 - Ortssuche: Die Koordinate gehört in `place`, `placeBias` ist nur die Gewichtung (3)
 - Fußwege beim Umstieg enthalten eine Mindestumsteigezeit (5 min für 60 m). `knapp()` rechnet deshalb mit dem Weg in Metern, nicht mit der Dauer
@@ -80,25 +85,25 @@ Quelle: https://transitous.org/api/. Vor Änderungen am Abrufverhalten dort nach
 
 ## Linienwege einer Haltestelle
 
-Wunsch von Cons (30.12.2026): Haltestelle antippen und sofort sehen, wohin man von dort generell kommt, unabhängig von der Uhrzeit. Ausgelöst durch Tippen auf der Karte, gemerkte Haltestellen, Suche und den Knopf „Linienwege“, nicht durch „In meiner Nähe“.
+Ziel: Haltestelle antippen und sofort sehen, wohin man von dort generell kommt, unabhängig von der Uhrzeit. Ausgelöst durch Tippen auf der Karte, gemerkte Haltestellen, Suche und den Knopf „Linienwege“, nicht durch „In meiner Nähe“.
 
 - `linienAb()` holt alle Abfahrten eines Werktags (`stoptimes` mit `window=86400`), und zwar des ersten Dienstags in 7 bis 13 Tagen ab 4 Uhr. Gibt es dafür keinen Fahrplan, gelten die nächsten 24 Stunden
 - `wege()` lädt je Linie die längste Fahrt zuerst über `/trip`, höchstens vier Linien gleichzeitig. Varianten, deren Enden schon auf einem geladenen Weg liegen, entfallen. Fahren beide Richtungen, gilt eine Fahrt für den ganzen Weg, sonst wird an der Haltestelle abgeschnitten. `tagDa` und `wegDa` merken sich alles, bis die Seite neu lädt
 - Fahrzeuge: `wegFahrten()` zeigt alle, die auf einer dieser Linien und höchstens 300 m vom Weg unterwegs sind
-- Menge: Kronau 9 Linien, 16 Fahrten, rund 135 KB. Karlsruhe Hbf 41 Linien, 54 Fahrten, rund 870 KB und 4,6 s bei sechsfach gebremstem Prozessor. Beim Herauszoomen kommt oft der normale Fahrzeugabruf dazu
-- Nicht dabei: Fernzüge, Ziele mit Umstieg, reine Wochenendlinien (in Kronau RE40). Fällt der Dienstag in Ferien, fehlen Schulbusse (133). Baustellen an diesem Tag wirken sich aus. Auf gemeinsamen Strecken sieht man nur die oberste Farbe
+- Menge: kleiner Bahnhof 9 Linien, 16 Fahrten, rund 135 KB. Karlsruhe Hbf 41 Linien, 54 Fahrten, rund 870 KB und 4,6 s bei sechsfach gebremstem Prozessor. Beim Herauszoomen kommt oft der normale Fahrzeugabruf dazu
+- Nicht dabei: Fernzüge, Ziele mit Umstieg, reine Wochenendlinien. Fällt der Dienstag in Ferien, fehlen Schulbusse. Baustellen an diesem Tag wirken sich aus. Auf gemeinsamen Strecken sieht man nur die oberste Farbe
 - Verworfen: `/v6/stop` nennt alle Linien ohne Weg, `experimental/map/routes` liefert 1,6 MB und nur Wegstücke im Ausschnitt
 
 ## Geht nicht oder fehlt
 
 - Störungen von VRN und rnv: Die EFA des VRN blockiert Abrufe aus dem Browser, die landesweite EFA-BW enthält deren Meldungen nicht. Die Seite verlinkt nur dorthin
-- Standort: Browser geben ihn nur auf https oder localhost sicher frei. Auf der Online-Seite klappt er an Cons' Handy (30.12.2026)
+- Standort: Browser geben ihn nur auf https oder localhost sicher frei. Auf der Online-Seite klappt er am Handy (30.12.2026)
 
 ## Offen
 
 Nichts (Stand 30.12.2026).
 
-Stoßzeit geprüft mit Fahrplandaten: Do 14.01.2027, 7:15 Uhr ist mit 764 Fahrten in Handygröße (Ferien, 30.12.2026, 7:20 Uhr: 574) die vollste von zehn geprüften Uhrzeiten. Bei sechsfach gebremstem Prozessor braucht das Zeichnen im Mittel 13 ms pro Sekunde, Verschieben 28 ms je Bild, die Schilder bleiben lesbar. Eine Live-Prüfung nach den Ferien braucht Cons nicht
+Stoßzeit geprüft mit Fahrplandaten: Do 14.01.2027, 7:15 Uhr ist mit 764 Fahrten in Handygröße (Ferien, 30.12.2026, 7:20 Uhr: 574) die vollste von zehn geprüften Uhrzeiten. Bei sechsfach gebremstem Prozessor braucht das Zeichnen im Mittel 13 ms pro Sekunde, Verschieben 28 ms je Bild, die Schilder bleiben lesbar. Eine Live-Prüfung ist nicht vorgesehen
 
 Zum Nachstellen: `map/trips`, `stoptimes` und `plan` liefern auch für künftige Tage den Fahrplan. Dafür im Test `Date` verschieben und an `stoptimes` und `plan` die Zeit als `time` anhängen
 
@@ -111,4 +116,6 @@ Zum Nachstellen: `map/trips`, `stoptimes` und `plan` liefern auch für künftige
 ## Regeln
 
 - Nach Änderungen bauen und Tests laufen lassen
+- Dieses Repository ist öffentlich: keine Namen, Wohnorte oder andere persönliche Angaben in Dateien und Commit-Nachrichten
+- Skript und Stil mit `deno fmt` umbrechen. Lange HTML-Bausteine in kleine benannte Funktionen aufteilen
 - Veröffentlichen, pushen oder Daten nach außen geben nur auf ausdrücklichen Wunsch
