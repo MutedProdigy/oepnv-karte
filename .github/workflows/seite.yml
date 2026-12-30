@@ -1,37 +1,67 @@
-# Baut die Seite bei jedem Push auf main und veröffentlicht sie auf GitHub Pages.
+# Baut und testet die Seite bei jedem Push. Nur wenn alle Tests durchlaufen, wird sie auf GitHub Pages veröffentlicht.
 # Einmalig im Repository: Settings → Pages → Source „GitHub Actions“
-name: Seite veröffentlichen
+name: Seite prüfen und veröffentlichen
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
-  seite:
-    environment:
-      name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
+  pruefen:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Bauen
         run: |
           python3 build.py
+          git diff --exit-code --stat dist/index.html || { echo '::error::dist/index.html passt nicht zu src/. Bitte python3 build.py ausführen und mit einchecken.'; exit 1; }
+      - name: Playwright einrichten
+        # Den Browser bringt der Rechner von GitHub mit (Google Chrome)
+        run: pip install --quiet playwright==1.66.1
+      - name: Seite bedienen
+        run: python3 tests/test_seite.py
+      - name: Behobene Fehler prüfen
+        if: ${{ !cancelled() }}
+        run: python3 tests/test_fehler.py
+      - name: Bilder der Tests aufheben
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bilder
+          path: tests/bilder
+          if-no-files-found: ignore
+      - name: Seite bereitlegen
+        run: |
           mkdir _site
           cp dist/index.html _site/
-      - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           path: _site
+
+  veroeffentlichen:
+    needs: pruefen
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
       - id: pages
         uses: actions/deploy-pages@v5
