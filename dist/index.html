@@ -1001,8 +1001,8 @@ const nachladen=x=>Math.max(...x.I.map(v=>v.a))+6e4;
 function uebernimm(wo,neu,mehr,fuss){const x=VB[wo],M=new Map((mehr?x.I:[]).map(v=>[v.k,v]));neu.forEach(v=>{if(!mehr||!x.I.some(o=>o.tk===v.tk))M.set(v.k,v)});x.I=[...M.values()].sort((a,b)=>a.a-b.a);x.mehr=mehr;x.fuss=fuss||0;x.t=Date.now();x.fehler='';if(rv?.wo===wo){const v=x.I.find(v=>v.tk===rv.tk);if(v){rv={...v,wo};if(!wahl)routeKarte(v)}else routeWeg()}}
 
 // Meine Strecken
-const BS={id:D+'08215:1863',name:'Bad Schönborn-Kronau',p:[49.2196,8.6471]},KA={id:D+'08212:90',name:'Karlsruhe Hbf',p:[48.9935,8.4022]},HD={id:D+'08221:1160',name:'Heidelberg Hbf',p:[49.4039,8.6755]};
-const STR=[['Bad Schönborn','Karlsruhe',BS,KA],['Karlsruhe','Bad Schönborn',KA,BS],['Bad Schönborn','Heidelberg',BS,HD],['Heidelberg','Bad Schönborn',HD,BS]];let sN=mem.get('strecke',0);
+const BS={id:D+'08215:1863',name:'Bad Schönborn-Kronau',p:[49.2196,8.6471]},KA={id:D+'08212:90',name:'Karlsruhe Hbf',p:[48.9935,8.4022]},HD={id:D+'08221:1160',name:'Heidelberg Hbf',p:[49.4039,8.6755]},WW={id:D+'08226:4252',name:'Wiesloch-Walldorf',p:[49.2910,8.6642]};
+const STR=[['Bad Schönborn','Karlsruhe',BS,KA],['Karlsruhe','Bad Schönborn',KA,BS],['Bad Schönborn','Heidelberg',BS,HD],['Heidelberg','Bad Schönborn',HD,BS],['Bad Schönborn','Wiesloch-Walldorf',BS,WW],['Wiesloch-Walldorf','Bad Schönborn',WW,BS]];let sN=mem.get('strecke',0);
 function strKopf(){$('#str').innerHTML=STR.map((x,i)=>`<button type="button" data-s="${i}" aria-pressed="${i===sN}">${x[0]}<br>→ ${x[1]}</button>`).join('')}
 let sL=0;async function strecke(mehr){const nr=++sL,x=VB.sv,[,,von,nach]=STR[sN],t=mehr&&x.I?.length?nachladen(x):0;let I;x.laedt=true;if(!x.I)ergebnis('sv');
  try{I=(await plane(von,nach,{um:1,n:6,t})).I}catch{if(nr!==sL)return;x.laedt=false;x.fehler='Verbindungen sind gerade nicht abrufbar. Neuer Versuch in zwei Minuten.';x.t=Date.now();ergebnis('sv');return}

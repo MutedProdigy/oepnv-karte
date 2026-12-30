@@ -61,7 +61,7 @@ Quelle: https://transitous.org/api/. Vor Änderungen am Abrufverhalten dort nach
 - S2 und S3 stehen teils zur selben Minute mit verschiedener Verspätung im Plan. Unter „Strecken“ bleiben sie bewusst getrennt
 - Ausgeblendet: Ruftaxi (ODM), Fernbus (COACH), Mitfahrgelegenheit, Flugzeug
 - Verbindungen Bad Schönborn: `strecke()` fragt nur den Bahnhof Kronau ab, dort halten S2, S3 und RE73. Bad Schönborn Süd braucht Cons nicht (30.12.2026)
-- Haltestellen-IDs: Kronau `de:08215:1863`, Bruchsal `de:08215:1856`, Karlsruhe Hbf `de:08212:90`, Heidelberg Hbf `de:08221:1160`, jeweils mit Vorsatz `de-DELFI_`. Ändert sich eine, greifen Koordinaten oder Namenssuche
+- Haltestellen-IDs: Kronau `de:08215:1863`, Bruchsal `de:08215:1856`, Karlsruhe Hbf `de:08212:90`, Heidelberg Hbf `de:08221:1160`, Wiesloch-Walldorf `de:08226:4252`, jeweils mit Vorsatz `de-DELFI_`. Ändert sich eine, greifen Koordinaten oder Namenssuche
 - `/trip` nennt als `headsign` das Fahrziel vom ersten Halt („Speyer Hbf“ bei einer S3 Germersheim–Karlsruhe). Die Fahrtansicht zeigt deshalb `tripTo`
 - Ortssuche: Die Koordinate gehört in `place`, `placeBias` ist nur die Gewichtung (3)
 - Fußwege beim Umstieg enthalten eine Mindestumsteigezeit (5 min für 60 m). `knapp()` rechnet deshalb mit dem Weg in Metern, nicht mit der Dauer

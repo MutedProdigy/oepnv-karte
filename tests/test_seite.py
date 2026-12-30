@@ -15,7 +15,7 @@ W = pathlib.Path(__file__).resolve().parent
 BILDER = W / 'bilder'; BILDER.mkdir(exist_ok=True)
 SEITE = (W.parent / 'dist/index.html').as_uri()
 CHROME = next(filter(None, map(shutil.which, ('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'))), None)
-KRONAU = 'de-DELFI_de:08215:1863'
+KRONAU = 'de-DELFI_de:08215:1863'; WIESLOCH = 'de-DELFI_de:08226:4252'
 fehler = []
 
 def pruefe(name, ok, ist=''):
@@ -53,6 +53,8 @@ def durchlauf(b, name, w, h, dunkel, standort):
     klick('#svE [data-f] >> nth=0'); pruefe('Fahrt mit allen Halten', 'nächster Halt Bad Schönborn Süd' in x('#fahrt') and 'Halt entfällt' in x('#fahrt'), x('#fahrt')); pruefe('Fahrt nennt den Endhalt', x('#fahrt h2') == 'Heidelberg, Hauptbahnhof', x('#fahrt h2')); klick('#zu', 200)
     n = p.locator('#svE .v').count(); klick('#svE [data-mehr]'); pruefe('Spätere Verbindungen kommen dazu', p.locator('#svE .v').count() > n, n)
     A.log.clear(); klick('[data-s="1"]'); e = x('#svE'); pruefe('Rückrichtung', fragt('to', KRONAU) and 'S3' in e and 'RE73' in e, e)
+    for s, von, nach in ((4, KRONAU, WIESLOCH), (5, WIESLOCH, KRONAU)):
+        A.log.clear(); klick(f'[data-s="{s}"]'); e = x('#svE'); pruefe('Strecke ' + x(f'[data-s="{s}"]'), fragt('from', von) and fragt('to', nach) and 'S3' in e and p.get_attribute(f'[data-s="{s}"]', 'aria-pressed') == 'true', (A.log, e))
     klick('#tabs [data-t=ro]', 100); klick('#nach', 100); p.fill('#nach', 'Schloss Heidelberg'); p.wait_for_timeout(700)
     klick('#nachL button >> nth=-1', 1500); e = x('#roE')
     if standort: pruefe('Route vom Standort', 'Losgehen um' in e and 'am Ziel um' in e, e); pruefe('Nur der knappe Umstieg wird markiert', e.count('Knapper Umstieg, 3 min für 130 m Weg') == e.count('Knapper Umstieg') == 1, e)
