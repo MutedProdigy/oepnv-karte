@@ -47,6 +47,12 @@ Quelle: https://transitous.org/api/. Vor Änderungen am Abrufverhalten dort nach
 - Kontaktmöglichkeit auf der Webseite, gut sichtbarer Link auf die Quellenseite, OpenStreetMap nennen
 - Ab etwa 720 Anfragen in 24 Stunden an `/plan` soll man sich vorher abstimmen. Der Reiter „Strecken“ stellt rund 30 pro Stunde, solange er sichtbar ist. Den Takt also nicht verkürzen
 
+### Datenmenge (gemessen 30.12.2026, Handygröße)
+
+- Erstes Öffnen rund 1 MB, davon 0,5 MB Kartenbilder (bleiben drei Tage im Zwischenspeicher). Danach fast nur `map/trips`: Gesamtansicht rund 0,3 MB pro Minute, Innenstadt 0,13 MB. Im Hintergrund ruht der Abruf
+- Gesamtansicht (Zoom unter 11) lädt mit `precision=4`, näher heran mit 5. Das spart fast die Hälfte und weicht höchstens 45 m ab, das ist weniger als ein Pixel. Beim Hineinzoomen wird sofort genau nachgeladen
+- Bringt nichts: mehrere kleine Rechtecke (doppelte Fahrten), `modes` (wird vom Dienst noch nicht beachtet). Möglich, aber von Cons nicht gewünscht: Gesamtansicht nur alle 2 min abrufen, spart weitere rund 45 %
+
 ## Eigenheiten der Daten
 
 - Positionen sind aus Fahrplan und Verspätung berechnet, kein GPS. `ort()` interpoliert auf der Linie
@@ -60,6 +66,14 @@ Quelle: https://transitous.org/api/. Vor Änderungen am Abrufverhalten dort nach
 - Ortssuche: Die Koordinate gehört in `place`, `placeBias` ist nur die Gewichtung (3)
 - Fußwege beim Umstieg enthalten eine Mindestumsteigezeit (5 min für 60 m). `knapp()` rechnet deshalb mit dem Weg in Metern, nicht mit der Dauer
 - Fahrzeugpositionen, Abfahrten und Meldungen sind fremder Text: vor dem Einsetzen immer `esc()`
+
+## Linienwege einer Haltestelle
+
+Wunsch von Cons (30.12.2026): Haltestelle antippen und sofort sehen, wohin man kommt. Ausgelöst durch Tippen auf der Karte, gemerkte Haltestellen, Suche und den Knopf „Linienwege“, nicht durch „In meiner Nähe“.
+
+- `wege()` holt die Abfahrten der nächsten Stunde (mindestens 24) und lädt je Linie und Endpunkten eine Fahrt über `/trip`, höchstens vier gleichzeitig. Fahren beide Richtungen, gilt eine Fahrt für den ganzen Weg, sonst wird an der Haltestelle abgeschnitten. `wegDa` merkt sich geladene Wege, bis die Seite neu lädt
+- Menge: Kronau 9 bis 10 Wege mit rund 60 KB, Karlsruhe Hbf 32 bis 35 Wege mit rund 260 KB. Beim Herauszoomen kommt der normale Fahrzeugabruf dazu
+- Fernzüge fehlen, ebenso Linien, die in der nächsten Stunde nicht fahren. Auf gemeinsamen Strecken sieht man nur die oberste Farbe
 
 ## Geht nicht oder fehlt
 

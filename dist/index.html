@@ -723,7 +723,8 @@ aside{overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--rul
 #suche{width:100%;height:46px;border:1px solid var(--mut);border-radius:8px;background:none;padding:0 12px;font-size:16px}
 #treffer button{display:block;width:100%;padding:11px 12px;border-bottom:1px solid var(--rule)}
 #treffer small{color:var(--mut)}
-.hk{display:flex;align-items:center;gap:10px;margin:4px 14px 2px}.hk h2{flex:1;margin:0;overflow-wrap:anywhere}
+.hk{display:flex;flex-wrap:wrap;gap:8px;margin:4px 14px 2px}.hk h2{flex:1 0 100%;margin:0;overflow-wrap:anywhere}.hk .kn{flex:1 0 auto;text-align:center;padding:0 8px}
+.kn[aria-pressed=true]{background:var(--sel);border-color:var(--gr)}
 h2{font-size:20px;line-height:1.2}
 .kn{min-height:44px;padding:0 13px;border:1px solid var(--rule);border-radius:7px;font-size:15px;font-weight:700;flex:none}
 ul,ol{list-style:none;margin:0;padding:0}
@@ -764,8 +765,7 @@ details p{margin:0 14px 10px;white-space:pre-line;overflow-wrap:anywhere;font-si
 footer{padding:16px 14px 28px;font-size:14px;color:var(--mut)}footer p{margin:0 0 8px;max-width:66ch}
 /* Handy: kein Kopfbalken, die Karte beginnt oben. Fahrtenzahl, Verspätungen und Fehlermeldung stehen als Zeile darunter */
 @media(max-width:859px){body{grid:minmax(0,40fr) auto minmax(0,60fr)/minmax(0,1fr)}#feld{grid-row:1}header{grid-row:2;background:none;color:inherit;padding:6px 14px 5px}aside{grid-row:3}
-header>svg,.lang{display:none}.kurz{display:inline}h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}header section{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline;justify-content:space-between}#lage{font-size:15px;line-height:1.3;margin:0}
-.hk{flex-wrap:wrap;gap:8px}.hk h2{flex:1 0 100%}.hk .kn{flex:1;text-align:center}}
+header>svg,.lang{display:none}.kurz{display:inline}h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}header section{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline;justify-content:space-between}#lage{font-size:15px;line-height:1.3;margin:0}}
 @media(min-width:860px){body{grid:auto minmax(0,1fr)/410px minmax(0,1fr)}aside{grid-row:2;grid-column:1;border:0;border-right:1px solid var(--rule)}#feld{grid-row:2;grid-column:2}}
 :root[data-theme=dark] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(1.05) contrast(.82)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(1.05) contrast(.82)}}
@@ -791,7 +791,7 @@ header>svg,.lang{display:none}.kurz{display:inline}h1{position:absolute;width:1p
 <button class="hb" type="submit">Verbindung suchen</button></form><div id="roE" class="erg"></div></div>
 <div id="ab" hidden><div id="favs" role="group" aria-label="Gemerkte Haltestellen"></div>
 <div id="sucht"><input id="suche" type="search" placeholder="Haltestelle suchen" aria-label="Haltestelle suchen" autocomplete="off"><div id="treffer"></div></div>
-<div class="hk"><h2 id="hname"></h2><button class="kn" id="hin" type="button">Route hierher</button><button class="kn" id="merk" type="button"></button></div><div id="tafel"></div></div>
+<div class="hk"><h2 id="hname"></h2><button class="kn" id="lw" type="button" aria-pressed="false">Linienwege</button><button class="kn" id="hin" type="button">Route hierher</button><button class="kn" id="merk" type="button"></button></div><div id="tafel"></div></div>
 <div id="st" hidden></div>
 <footer>
 <p>Positionen sind aus Fahrplan und gemeldeter Verspätung berechnet, nicht per GPS gemessen. Blasse Zeichen fahren ohne Echtzeitdaten nach Plan. Ruftaxis und Fernbusse fehlen.</p>
@@ -835,21 +835,22 @@ const weg=L.layerGroup().addTo(karte);
 const cv=document.createElement('canvas');cv.id='fz';$('#map').append(cv);const cx=cv.getContext('2d');
 
 // Fahrzeuge
-let rv=null,rT=new Set;
+let rv=null,rT=new Set,hw=null;
 let F=[],P=[],halte=[],stand=0,fehler='',geladen=null,wahl=null,trip=null,aus=mem.get('aus',[]),nur='';
-const passt=v=>!aus.includes(v.g)&&(!nur||v.n.toLowerCase()===nur)||v.id===wahl||rT.has(v.id);
-const KASTEN=[[48.78,8.22],[49.66,9.14]];
+const passt=v=>(!hw?.T||hw.T.has(v.id))&&!aus.includes(v.g)&&(!nur||v.n.toLowerCase()===nur)||v.id===wahl||rT.has(v.id);
+// Datenmenge: nur das Rechteck um die Kreise laden, in der Gesamtansicht mit gröberen Linien (spart fast die Hälfte, Abweichung unter einem Pixel)
+const KASTEN=[Math.min,Math.max].map(f=>[0,1].map(i=>f(...KREIS.flatMap(k=>k[1]).map(p=>p[i])))),genau=()=>karte.getZoom()<11?4:5;
 async function fahrzeuge(){
  const b=karte.getBounds().pad(.12),k=[Math.max(b.getSouth(),KASTEN[0][0]),Math.max(b.getWest(),KASTEN[0][1]),Math.min(b.getNorth(),KASTEN[1][0]),Math.min(b.getEast(),KASTEN[1][1])];if(k[0]>=k[2]||k[1]>=k[3])return;
- const t=Date.now(),I=d=>new Date(t+d).toISOString(),z=Math.max(11,Math.floor(karte.getZoom()));geladen={k,t};
- try{const j=await hol(`${T}v6/map/trips?zoom=${z}&min=${k[0].toFixed(4)},${k[1].toFixed(4)}&max=${k[2].toFixed(4)},${k[3].toFixed(4)}&startTime=${I(-15e3)}&endTime=${I(75e3)}&precision=5`);
-  if(geladen.t!==t)return;F=bauen(j);stand=Date.now();fehler=''}
+ const t=Date.now(),I=d=>new Date(t+d).toISOString(),z=Math.max(11,Math.floor(karte.getZoom())),pr=genau();geladen={k,t,pr};
+ try{const j=await hol(`${T}v6/map/trips?zoom=${z}&min=${k[0].toFixed(4)},${k[1].toFixed(4)}&max=${k[2].toFixed(4)},${k[3].toFixed(4)}&startTime=${I(-15e3)}&endTime=${I(75e3)}&precision=${pr}`);
+  if(geladen.t!==t)return;F=bauen(j,pr);stand=Date.now();fehler=''}
  catch(e){if(geladen.t!==t)return;fehler=e.message.startsWith('HTTP')?'Datenquelle antwortet mit '+e.message:'Datenquelle nicht erreichbar'}
  zaehlen();zeichnen()}
-function bauen(j){const M=new Map,n=Date.now();
+function bauen(j,pr){const M=new Map,n=Date.now();
  for(const s of j){const g=gruppe(s.mode),nm=[...new Set(s.trips.map(t=>linie(t.displayName||t.routeShortName)))].filter(Boolean).join('/');if(!g||!nm||s.cancelled)continue;
   let v=M.get(s.trips[0].tripId);if(!v)M.set(s.trips[0].tripId,v={id:s.trips[0].tripId,n:nm,g,c:farbe(s.routeColor,g),rt:false,S:[]});v.rt||=s.realTime;
-  const p=dek(s.polyline||'',5);if(!p.length)p.push([s.from.lat,s.from.lon],[s.to.lat,s.to.lon]);const w=[0];for(let i=1;i<p.length;i++)w.push(w[i-1]+km(p[i],p[i-1]));
+  const p=dek(s.polyline||'',pr);if(!p.length)p.push([s.from.lat,s.from.lon],[s.to.lat,s.to.lon]);const w=[0];for(let i=1;i<p.length;i++)w.push(w[i-1]+km(p[i],p[i-1]));
   v.S.push({a:Date.parse(s.departure),b:Date.parse(s.arrival),sa:Date.parse(s.scheduledDeparture),sb:Date.parse(s.scheduledArrival),p,w,nach:s.to.name})}
  let V=[...M.values()];V.forEach(v=>v.S.sort((a,b)=>a.a-b.a));
  // dieselbe Fahrt kommt manchmal aus zwei Quellen: gleiche Linie, gleiche Sollzeit, gleicher Ort
@@ -859,18 +860,19 @@ function ort(v,t){let s=v.S[0];for(const x of v.S){s=x;if(t<=x.b)break}
  const q=s.b>s.a?Math.min(1,Math.max(0,(t-s.a)/(s.b-s.a))):1,d=q*s.w.at(-1);let i=1;while(i<s.w.length-1&&s.w[i]<d)i++;
  const A=s.p[i-1],B=s.p[i]||A,l=(s.w[i]??0)-s.w[i-1],f=l>0?(d-s.w[i-1])/l:0;
  return{p:[A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f],r:l>0?Math.atan2(-(B[0]-A[0])*1.53,B[1]-A[1]):null,v:Math.max(0,min(t<s.a?s.a:s.b,t<s.a?s.sa:s.sb)),h:q<=0||q>=1,nach:s.nach}}
-function zaehlen(){const b=karte.getBounds(),t=Date.now(),S=F.map(v=>({v,o:ort(v,t)})).filter(x=>b.contains(x.o.p)),Z=S.filter(x=>passt(x.v)),sp=Z.filter(x=>x.v.rt&&x.o.v>=3).length;
- $('#lage').innerHTML=!stand?esc(fehler||'Fahrten werden geladen'):`${Z.length||'Keine'} ${Z.length>1?'Fahrten':'Fahrt'}${nur?' der Linie '+esc(nur.toUpperCase()):'<span class="lang"> auf der Karte</span>'}`;
+function zaehlen(){const b=karte.getBounds(),t=Date.now(),S=F.filter(v=>!hw?.T||hw.T.has(v.id)).map(v=>({v,o:ort(v,t)})).filter(x=>b.contains(x.o.p)),Z=S.filter(x=>passt(x.v)),sp=Z.filter(x=>x.v.rt&&x.o.v>=3).length;
+ $('#lage').innerHTML=!stand?esc(fehler||'Fahrten werden geladen'):`${Z.length||'Keine'} ${Z.length>1?'Fahrten':'Fahrt'}${nur?' der Linie '+esc(nur.toUpperCase()):`<span class="lang"> ${hw?.T?'über diese Haltestelle':'auf der Karte'}</span>`}`;
  $('#stand').innerHTML=!stand?(fehler?'Neuer Versuch in einer Minute':'<span class="lang">Verbindung wird aufgebaut</span>'):`${sp?sp+' <span class="lang">mindestens</span><span class="kurz">ab</span> 3 min zu spät':'Keine Verspätung ab 3 min'}, ${uhr(stand)} Uhr${fehler?'. '+esc(fehler):''}`;
  $('#arten').innerHTML=Object.entries(ART).map(([k,[n,c]])=>`<button type="button" data-a="${k}" aria-pressed="${!aus.includes(k)}"><b><i style="--c:${c}"></i>${S.filter(x=>x.v.g===k).length}</b>${n}</button>`).join('')}
 function zeichnen(){const g=karte.getSize(),d=Math.min(devicePixelRatio||1,2.5),z=karte.getZoom(),t=Date.now();
  if(cv.width!==Math.round(g.x*d)||cv.height!==Math.round(g.y*d)){cv.width=Math.round(g.x*d);cv.height=Math.round(g.y*d);cv.style.width=g.x+'px';cv.style.height=g.y+'px'}
  cx.setTransform(d,0,0,d,0,0);cx.clearRect(0,0,g.x,g.y);cx.textAlign='center';cx.textBaseline='middle';
  if(z>=13.5)for(const h of halte){const q=karte.latLngToContainerPoint(h.p);h.x=q.x;h.y=q.y;cx.beginPath();cx.arc(q.x,q.y,z>=15?8:5.5,0,7);cx.fillStyle='#ffd800';cx.fill();cx.lineWidth=2;cx.strokeStyle='#00632f';cx.stroke();if(z>=15){cx.fillStyle='#00632f';cx.font='700 10px "Istok Web",sans-serif';cx.fillText('H',q.x,q.y+.5)}}
+ if(hw&&!wahl)wegHalte(z);
  P=[];const R={bus:0,tram:1,fern:2,bahn:3},K=[],punkte=[],schilder=[];
  for(const v of F.filter(passt).sort((a,b)=>(b.id===wahl)-(a.id===wahl)||R[b.g]-R[a.g])){const o=ort(v,t),q=karte.latLngToContainerPoint(o.p);if(q.x<-30||q.y<-30||q.x>g.x+30||q.y>g.y+30)continue;
   const an=v.id===wahl||rT.has(v.id),fs=z<11&&!an?10.5:13;cx.font=`700 ${fs}px "Istok Web",sans-serif`;const w=Math.max(cx.measureText(v.n).width+8,fs+7),h=fs+6,x={v,o,x:q.x,y:q.y,w,h,fs,an,sp:v.rt&&o.v>=3?(o.v>=10?'#c4122f':'#e87500'):''};
-  let gross=an||nur||z>=12.5||v.g==='bahn'||v.g==='fern'&&z>=10.5;if(gross&&!an&&z<14.5&&K.some(k=>Math.abs(k.x-x.x)<(k.w+w)/2&&Math.abs(k.y-x.y)<(k.h+h)/2))gross=false;if(gross)K.push(x);(gross?schilder:punkte).push(x)}
+  let gross=an||nur||hw?.T||z>=12.5||v.g==='bahn'||v.g==='fern'&&z>=10.5;if(gross&&!an&&z<14.5&&K.some(k=>Math.abs(k.x-x.x)<(k.w+w)/2&&Math.abs(k.y-x.y)<(k.h+h)/2))gross=false;if(gross)K.push(x);(gross?schilder:punkte).push(x)}
  for(const x of punkte.reverse()){P.push(x);cx.globalAlpha=x.v.rt?1:.6;cx.beginPath();cx.arc(x.x,x.y,z<11?3.6:5,0,7);cx.fillStyle=x.v.c;cx.fill();cx.lineWidth=x.sp?2.2:1.2;cx.strokeStyle=x.sp||'#fff';cx.stroke()}
  for(const x of schilder.reverse()){P.push(x);const{v,o,w,h,fs,an,sp}=x,q=x;cx.globalAlpha=v.rt||an?1:.6;cx.font=`700 ${fs}px "Istok Web",sans-serif`;
   if(an){cx.beginPath();cx.arc(q.x,q.y,Math.max(w,h)*.5+9,0,7);cx.lineWidth=4;cx.strokeStyle='#1a73e8';cx.stroke()}
@@ -878,12 +880,12 @@ function zeichnen(){const g=karte.getSize(),d=Math.min(devicePixelRatio||1,2.5),
   cx.beginPath();cx.roundRect(q.x-w/2,q.y-h/2,w,h,4);cx.fillStyle=v.c;cx.fill();cx.lineWidth=1.6;cx.strokeStyle='#fff';cx.stroke();cx.fillStyle=hell(v.c)?'#111':'#fff';cx.fillText(v.n,q.x,q.y+.8);
   if(sp){if(z>=12||an){const s='+'+o.v;cx.font='700 11px "Istok Web",sans-serif';const u=cx.measureText(s).width+6;cx.beginPath();cx.roundRect(q.x+w/2-5,q.y-h/2-9,u,14,7);cx.fillStyle=sp;cx.fill();cx.strokeStyle='#fff';cx.lineWidth=1.2;cx.stroke();cx.fillStyle='#fff';cx.fillText(s,q.x+w/2-5+u/2,q.y-h/2-1.6)}else{cx.beginPath();cx.arc(q.x+w/2,q.y-h/2,4,0,7);cx.fillStyle=sp;cx.fill();cx.strokeStyle='#fff';cx.lineWidth=1.2;cx.stroke()}}
   cx.globalAlpha=1}
- cx.globalAlpha=1}
+ cx.globalAlpha=1;if(hw&&!wahl)wegNamen(g,K)}
 let raf=0;const bald=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;zeichnen()})};
 karte.on('move resize',bald).on('zoomanim',()=>cv.style.opacity=0).on('zoomend',()=>{cv.style.opacity=1;bald()});
-let warte;karte.on('moveend',()=>{zaehlen();clearTimeout(warte);warte=setTimeout(()=>{const b=karte.getBounds(),k=geladen?.k;if(!k||Date.now()-geladen.t>6e4||Math.max(b.getSouth(),KASTEN[0][0])<k[0]-1e-4||Math.max(b.getWest(),KASTEN[0][1])<k[1]-1e-4||Math.min(b.getNorth(),KASTEN[1][0])>k[2]+1e-4||Math.min(b.getEast(),KASTEN[1][1])>k[3]+1e-4)fahrzeuge();haltLaden()},700)});
+let warte;karte.on('moveend',()=>{zaehlen();clearTimeout(warte);warte=setTimeout(()=>{const b=karte.getBounds(),k=geladen?.k;if(!k||Date.now()-geladen.t>6e4||genau()>geladen.pr||Math.max(b.getSouth(),KASTEN[0][0])<k[0]-1e-4||Math.max(b.getWest(),KASTEN[0][1])<k[1]-1e-4||Math.min(b.getNorth(),KASTEN[1][0])>k[2]+1e-4||Math.min(b.getEast(),KASTEN[1][1])>k[3]+1e-4)fahrzeuge();haltLaden()},700)});
 const nah=(L,q,r)=>L.reduce((m,x)=>{const d=Math.hypot(x.x-q.x,x.y-q.y);return d<(m?.d??r)?{d,x}:m},null)?.x;
-karte.on('click',e=>{const q=e.containerPoint,f=nah([...P].reverse(),q,22);if(f)return fahrt(f.v.id);const h=karte.getZoom()>=13.5&&nah(halte,q,22);if(h){tab('ab');setze(h)}else if(wahl)zu()});
+karte.on('click',e=>{const q=e.containerPoint,f=nah([...P].reverse(),q,22);if(f)return fahrt(f.v.id);const h=karte.getZoom()>=13.5&&nah(halte,q,22);if(h){tab('ab');setze(h);wege(hier)}else if(wahl)zu();else if(hw)wegeZu(true)});
 karte.on('mousemove',e=>{$('#map').style.cursor=nah(P,e.containerPoint,14)||karte.getZoom()>=13.5&&nah(halte,e.containerPoint,12)?'pointer':''});
 
 // Haltestellen auf der Karte
@@ -891,7 +893,7 @@ const stops=async(s,w,n,o)=>{const M=new Map;for(const h of await hol(`${T}v6/ma
 let hk='';async function haltLaden(){if(karte.getZoom()<13.5)return;const b=karte.getBounds().pad(.1),k=b.toBBoxString();if(k===hk)return;hk=k;try{halte=await stops(b.getSouth(),b.getWest(),b.getNorth(),b.getEast());bald()}catch{hk=''}}
 
 // Einzelne Fahrt
-async function fahrt(id,hin){wahl=id;trip=null;weg.clearLayers();const b=$('#fahrt');b.hidden=false;b.innerHTML='<p>Fahrt wird geladen</p>';$('aside').scrollTop=0;bald();
+async function fahrt(id,hin){if(hw&&hin)hw.fort=true;wahl=id;trip=null;weg.clearLayers();const b=$('#fahrt');b.hidden=false;b.innerHTML='<p>Fahrt wird geladen</p>';$('aside').scrollTop=0;bald();
  try{const j=await hol(T+'v6/trip?tripId='+enc(id)+'&language=de');if(wahl!==id)return;trip=j.legs[0];route(hin);fahrtZeigen()}
  catch{if(wahl===id)b.innerHTML='<div class="kp"><h2>Diese Fahrt ist gerade nicht abrufbar</h2><button class="kn" id="zu" type="button">Schließen</button></div>'}}
 function route(hin){const g=gruppe(trip.mode),c=farbe(trip.routeColor,g),p=dek(trip.legGeometry.points,trip.legGeometry.precision||6);weg.clearLayers();if(p.length>1){L.polyline(p,{color:'#fff',weight:8,opacity:.8,interactive:false}).addTo(weg);L.polyline(p,{color:c,weight:4.5,interactive:false}).addTo(weg)}
@@ -904,13 +906,13 @@ function fahrtZeigen(){const n=Date.now(),H=stationen(),g=gruppe(trip.mode),c=fa
  const txt=trip.cancelled?'<span class="ro">Fahrt fällt aus</span>':nx<0?'Fahrt ist beendet':i===0?`Fährt um ${uhr(zeit(H[0]))} Uhr ab`:trip.realTime?(d>=1?`${plus(d)} min, nächster Halt ${esc(A.name)}`:`<span class="ok">Pünktlich</span>, nächster Halt ${esc(A.name)}`):`Nach Fahrplan, ohne Echtzeitdaten. Nächster Halt ${esc(A.name)}`;
  $('#fahrt').style.setProperty('--c',c);
  $('#fahrt').innerHTML=`<div class="kp">${schild(linie(trip.displayName||trip.routeShortName),c)}<h2>${esc(trip.tripTo?.name||trip.to.name)}</h2><button class="kn" id="zu" type="button">Schließen</button></div><p>${txt}</p>${(trip.alerts||[]).map(a=>`<p><b>${esc(a.headerText)}</b> ${esc(a.descriptionText)}</p>`).join('')}<ol>${H.slice(ab).map((h,k)=>{const x=k+ab,dd=min(zeit(h),soll(h)),gl=h.track||h.scheduledTrack;return`<li class="${x<i?'weg':x===i&&nx>=0?'da':''}"><span>${uhr(soll(h))}</span><i></i><span>${h.cancelled?`<s>${esc(h.name)}</s> <span class="ro">Halt entfällt</span>`:esc(h.name)}${gl&&(g==='bahn'||g==='fern')?` <small>Gleis ${esc(gl)}${h.scheduledTrack&&h.track&&h.track!==h.scheduledTrack?` statt ${esc(h.scheduledTrack)}`:''}</small>`:''}</span><span>${trip.realTime?plus(dd):''}</span></li>`}).join('')}</ol>${ab>0?`<p><button class="kn" id="frueher" type="button">${ab} frühere Halte zeigen</button></p>`:''}<p><small>${esc(trip.agencyName||'')}</small></p>`}
-const zu=()=>{wahl=trip=null;alleHalte=false;weg.clearLayers();$('#fahrt').hidden=true;if(rv)routeKarte(rv);bald()};
+const zu=()=>{wahl=trip=null;alleHalte=false;weg.clearLayers();$('#fahrt').hidden=true;if(rv)routeKarte(rv);else if(hw){wegeMalen();if(hw.fort)wegePassen(hw)}bald()};
 $('#fahrt').addEventListener('click',e=>{if(e.target.id==='zu')zu();if(e.target.id==='frueher'){alleHalte=true;fahrtZeigen()}});
 
 // Abfahrten
 let favs=mem.get('favs',[{id:D+'08215:1863',name:'Bad Schönborn-Kronau',p:[49.2196,8.6471]},{id:D+'08215:1856',name:'Bruchsal Bahnhof',p:[49.1249,8.5903]},{id:D+'08212:90',name:'Karlsruhe Hbf',p:[48.9935,8.4022]},{id:D+'08221:1160',name:'Heidelberg Hbf',p:[49.4039,8.6755]}]),hier=mem.get('hier',null)||favs[0],tafelT=0;
 function setze(h){hier={id:h.id,name:h.name,p:h.p};mem.set('hier',hier);$('#treffer').innerHTML='';$('#suche').value='';kopf();$('#tafel').innerHTML='<p class="leer">Abfahrten werden geladen</p>';tafel()}
-function kopf(){$('#favs').innerHTML=favs.map((f,i)=>`<button type="button" data-f="${i}" aria-pressed="${f.id===hier?.id}">${esc(f.name)}</button>`).join('');$('#hname').textContent=hier?.name||'Haltestelle wählen';$('#merk').hidden=$('#hin').hidden=!hier;$('#merk').textContent=favs.some(f=>f.id===hier?.id)?'Vergessen':'Merken'}
+function kopf(){$('#favs').innerHTML=favs.map((f,i)=>`<button type="button" data-f="${i}" aria-pressed="${f.id===hier?.id}">${esc(f.name)}</button>`).join('');$('#hname').textContent=hier?.name||'Haltestelle wählen';$('#merk').hidden=$('#hin').hidden=$('#lw').hidden=!hier;$('#merk').textContent=favs.some(f=>f.id===hier?.id)?'Vergessen':'Merken'}
 async function tafel(){if(!hier)return;const h=hier,q=id=>`${T}v6/stoptimes?stopId=${enc(id)}&n=24&radius=250&language=de`;let j;
  try{try{j=await hol(q(h.id))}catch(e){if(!/HTTP 4|HTTP 5/.test(e.message))throw e;const g=(await hol(`${T}v1/geocode?text=${enc(h.name)}&type=STOP&language=de&place=${h.p}&placeBias=3`)).find(x=>(x.modes||[]).some(gruppe)&&km([x.lat,x.lon],h.p)<1.5);if(!g)throw e;h.id=g.id;mem.set('favs',favs);j=await hol(q(g.id))}}
  catch{if(h===hier)$('#tafel').innerHTML='<p class="leer">Abfahrten sind gerade nicht abrufbar. Neuer Versuch in einer Minute.</p>';return}
@@ -920,11 +922,45 @@ async function tafel(){if(!hier)return;const h=hier,q=id=>`${T}v6/stoptimes?stop
  const A=[...M.values()].sort((a,b)=>a.t-b.t).slice(0,18);
  $('#tafel').innerHTML=A.length?A.map(a=>{const d=min(a.t,a.s),r=min(a.t,n),bahn=a.g==='bahn'||a.g==='fern';return`<button type="button" data-t="${esc(a.id)}" class="${a.aus?'aus':''}"><span>${schild(a.nm.join('/'),a.c)}</span><span><span class="z">${esc(a.ziel)}</span><small>${a.aus?'<span class="ro">Fällt aus</span>':[a.gl?`${bahn?'Gleis':'Steig'} ${esc(a.gl)}${bahn&&a.alt&&a.gl!==a.alt?` statt ${esc(a.alt)}`:''}`:'',a.rt?(d>=1?'':'<span class="ok">pünktlich</span>'):'nach Fahrplan'].filter(Boolean).join(', ')}</small></span><span class="m">${r<=0?'jetzt':r<60?r+' min':uhr(a.t)}<small>${uhr(a.s)} ${a.rt&&!a.aus?plus(d):''}</small></span></button>`}).join(''):'<p class="leer">In der nächsten Zeit fährt hier nichts.</p>'}
 $('#tafel').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)fahrt(b.dataset.t,true)});
-$('#favs').addEventListener('click',e=>{const f=favs[e.target.dataset.f];if(f)setze(f)});
+$('#favs').addEventListener('click',e=>{const f=favs[e.target.dataset.f];if(f){setze(f);wege(hier)}});
 $('#merk').addEventListener('click',()=>{const i=favs.findIndex(f=>f.id===hier.id);i<0?favs.push(hier):favs.splice(i,1);mem.set('favs',favs);kopf()});
 let sT;$('#suche').addEventListener('input',e=>{clearTimeout(sT);const q=e.target.value.trim();if(q.length<3){$('#treffer').innerHTML='';return}sT=setTimeout(async()=>{try{const g=(await hol(`${T}v1/geocode?text=${enc(q)}&type=STOP&language=de&place=49.2,8.6&placeBias=3&numResults=20`)).filter(x=>(x.modes||[]).some(gruppe)&&x.lat>48.7&&x.lat<49.75&&x.lon>8&&x.lon<9.3);if($('#suche').value.trim()!==q)return;
  funde=[...new Map(g.map(x=>[x.name,x])).values()].slice(0,7).map(x=>({id:x.id,name:x.name,p:[x.lat,x.lon],o:(x.areas||[]).find(a=>a.default)?.name}));$('#treffer').innerHTML=funde.length?funde.map((f,i)=>`<button type="button" data-i="${i}">${esc(f.name)}${f.o&&!f.name.includes(f.o)?` <small>${esc(f.o)}</small>`:''}</button>`).join(''):'<p class="leer">Keine Haltestelle in der Region gefunden.</p>'}catch{$('#treffer').innerHTML='<p class="leer">Die Suche ist gerade nicht erreichbar.</p>'}},350)});
-let funde=[];$('#treffer').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){const f=funde[b.dataset.i];setze(f);karte.setView(f.p,Math.max(14,karte.getZoom()))}});
+let funde=[];$('#treffer').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){const f=funde[b.dataset.i];setze(f);karte.setView(f.p,Math.max(14,karte.getZoom()),{animate:false});wege(hier)}});
+
+// Linienwege: wohin man ab einer Haltestelle kommt. Aus den Abfahrten der nächsten Stunde wird je Linie und Endpunkten eine Fahrt geladen.
+// Fahren beide Richtungen, gilt der ganze Weg, sonst nur der Teil ab hier. Ohne Fernzüge
+const wegDa=new Map,WR={bus:0,tram:1,bahn:2},RAHMEN=[[48.7,8],[49.75,9.3]],kurz=n=>n.replace('Hauptbahnhof','Hbf').replace(/,/g,'');
+const stehtNoch=x=>x?.nach&&karte.getZoom()===x.nach[1]&&karte.getCenter().distanceTo(x.nach[0])<50;
+const wegLinie=w=>{const b=w.g==='bahn'?4.5:3;L.polyline(w.p,{color:'#fff',weight:b+2.5,opacity:.8,interactive:false}).addTo(weg);L.polyline(w.p,{color:w.c,weight:b,interactive:false}).addTo(weg)};
+const wegeMalen=()=>{weg.clearLayers();hw.W.sort((a,b)=>WR[a.g]-WR[b.g]).forEach(wegLinie);bald()};
+function wegeZu(zurueck){const x=hw;hw=null;if(!wahl)weg.clearLayers();$('#lw').setAttribute('aria-pressed',false);sag('');zaehlen();bald();if(zurueck&&stehtNoch(x))karte.setView(...x.blick)}
+async function wege(h){if(wahl)zu();const x=hw={h,W:[],T:null,blick:stehtNoch(hw)?hw.blick:[karte.getCenter(),karte.getZoom()]};weg.clearLayers();$('#lw').setAttribute('aria-pressed',true);bald();sag('Linienwege werden geladen',3e4);
+ const K=new Map;try{for(const e of(await hol(`${T}v6/stoptimes?stopId=${enc(h.id)}&n=24&window=3600&radius=250&language=de&withAlerts=false`)).stopTimes||[]){const g=gruppe(e.mode);if(!g||g==='fern'||aus.includes(g)||e.cancelled||e.tripCancelled)continue;
+  (x.T||=new Set).add(e.tripId);const n=linie(e.displayName||e.routeShortName),a=e.tripFrom?.name||'',b=e.tripTo?.name||e.headsign||'',k=[n,...[a,b].sort()].join('|'),o=K.get(k);if(!o)K.set(k,{id:e.tripId,n,g,a,b,c:farbe(e.routeColor,g),o:[e.place.lat,e.place.lon]});else if(o.b!==b)o.beide=true}}
+ catch{if(hw===x){wegeZu();sag('Linienwege sind gerade nicht abrufbar.')}return}
+ if(hw!==x)return;zaehlen();bald();const Q=[...K.values()];let i=0;
+ const lade=async()=>{while(i<Q.length&&hw===x){const w=Q[i++],k=[w.n,w.a,w.b].join('|');try{let d=wegDa.get(k)||w.beide&&wegDa.get([w.n,w.b,w.a].join('|'));
+  if(!d){const l=(await hol(T+'v6/trip?tripId='+enc(w.id)+'&language=de')).legs[0];d={p:dek(l.legGeometry.points,l.legGeometry.precision||6),H:[l.from,...l.intermediateStops||[],l.to].map(s=>({n:s.name,p:[s.lat,s.lon]}))};wegDa.set(k,d)}
+  if(hw!==x)return;w.p=d.p;w.H=d.H;
+  if(!w.beide){const j=d.H.reduce((m,s,i)=>km(s.p,w.o)<km(d.H[m].p,w.o)?i:m,0),f=j/Math.max(1,d.H.length-1);let q=0,m=1e9;d.p.forEach((p,i)=>{const e=km(p,w.o)+Math.abs(i/d.p.length-f)/2;if(e<m){m=e;q=i}});w.p=d.p.slice(q);w.H=d.H.slice(j)}
+  if(w.p.length>1){w.E=(w.beide?[w.H[0],w.H.at(-1)]:[w.H.at(-1)]).filter(e=>km(e.p,h.p)>.3);x.W.push(w);if(!wahl){wegLinie(w);bald()}}}catch{}}};
+ await Promise.all([lade(),lade(),lade(),lade()]);if(hw!==x)return;
+ if(!x.W.length){wegeZu();sag(Q.length?'Linienwege sind gerade nicht abrufbar.':'Hier fährt in nächster Zeit nichts.');return}
+ const n=new Set(x.W.map(w=>w.n)).size;sag(`${n} ${n>1?'Linien':'Linie'} ab hier`,3e3);if(wahl)hw.fort=true;else{wegeMalen();wegePassen(x)}}
+// Kartenausschnitt so, dass alle Wege in der Region zu sehen sind
+function wegePassen(x){const h=x.h;x.fort=false;if(!x.W.length)return;
+ let[s,w,o,r]=[h.p[0],h.p[1],h.p[0],h.p[1]];for(const v of x.W)for(const[a,b]of v.p)if(a>RAHMEN[0][0]&&a<RAHMEN[1][0]&&b>RAHMEN[0][1]&&b<RAHMEN[1][1]){s=Math.min(s,a);o=Math.max(o,a);w=Math.min(w,b);r=Math.max(r,b)}
+ karte.once('moveend',()=>{x.nach=[karte.getCenter(),karte.getZoom()]});karte.fitBounds([[s,w],[o,r]],{paddingTopLeft:[28,70],paddingBottomRight:[28,34],maxZoom:14})}
+function wegHalte(z){const kreis=(p,r,f,c,b)=>{const q=karte.latLngToContainerPoint(p);cx.beginPath();cx.arc(q.x,q.y,r,0,7);cx.fillStyle=f;cx.fill();cx.lineWidth=b;cx.strokeStyle=c;cx.stroke()};
+ for(const w of hw.W){if(z>=11)w.H.forEach(h=>kreis(h.p,3,'#fff',w.c,2));w.E.forEach(e=>kreis(e.p,5,w.c,'#fff',2))}kreis(hw.h.p,8,'#ffd800','#00632f',3)}
+// Namen der Endhalte, soweit Platz ist: zuerst die Haltestelle selbst, dann Bahnen vor Straßenbahnen und Bussen
+function wegNamen(g,K){const B=[[0,g.y-100,56,100],...K.map(k=>[k.x-k.w/2,k.y-k.h/2,k.w,k.h])],E=new Map([[kurz(hw.h.name),{p:hw.h.p,f:'#ffd800',c:'#00632f'}]]);[...hw.W].sort((a,b)=>WR[b.g]-WR[a.g]).forEach(w=>w.E.forEach(e=>{const n=kurz(e.n);if(!E.has(n))E.set(n,{p:e.p,f:'#fff',c:w.c})}));
+ cx.font='700 12px "Istok Web",sans-serif';cx.textAlign='center';cx.textBaseline='middle';
+ for(const[n,e]of E){const q=karte.latLngToContainerPoint(e.p),w=cx.measureText(n).width+10,h=18;if(q.x<0||q.y<0||q.x>g.x||q.y>g.y)continue;
+  const b=[[q.x+10,q.y-9],[q.x-10-w,q.y-9],[q.x-w/2,q.y-28],[q.x-w/2,q.y+10]].find(([x,y])=>x>4&&y>58&&x+w<g.x-4&&y+h<g.y-18&&!B.some(k=>x<k[0]+k[2]+2&&x+w>k[0]-2&&y<k[1]+k[3]+2&&y+h>k[1]-2));if(!b)continue;
+  B.push([...b,w,h]);cx.beginPath();cx.roundRect(b[0],b[1],w,h,5);cx.fillStyle=e.f;cx.fill();cx.lineWidth=1.8;cx.strokeStyle=e.c;cx.stroke();cx.fillStyle='#14181a';cx.fillText(n,b[0]+w/2,b[1]+h/2+.8)}}
+$('#lw').addEventListener('click',()=>hw?wegeZu(true):wege(hier));
 
 // Verbindungen: gemeinsames Format, Anzeige, Karte
 let offen='sv';const VB={sv:{I:null,t:0},ro:{I:null,t:0}};
@@ -1000,14 +1036,14 @@ function stZeigen(){const R=(meld||[]).filter(m=>!m.L.length||m.L.length<=25&&m.
 $('#st').addEventListener('click',e=>{if(e.target.id==='mehr'){mAlle=!mAlle;stZeigen()}});
 
 // Bedienung
-function tab(t){offen=t;for(const k of['sv','ro','ab','st']){$('#'+k).hidden=k!==t;$(`#tabs [data-t=${k}]`).setAttribute('aria-selected',k===t)}if(rv&&rv.wo!==t)routeWeg();
+function tab(t){offen=t;for(const k of['sv','ro','ab','st']){$('#'+k).hidden=k!==t;$(`#tabs [data-t=${k}]`).setAttribute('aria-selected',k===t)}if(rv&&rv.wo!==t)routeWeg();if(hw&&t!=='ab')wegeZu();
  const d=$('#'+t).getBoundingClientRect().top-$('#tabs').getBoundingClientRect().bottom;if(d<0)$('aside').scrollTop+=d;if(t==='sv'&&!VB.sv.laedt&&Date.now()-VB.sv.t>6e4)strecke()}
 $('#tabs').addEventListener('click',e=>{if(e.target.dataset.t)tab(e.target.dataset.t)});
-$('#arten').addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;aus=aus.includes(a)?aus.filter(x=>x!==a):[...aus,a];mem.set('aus',aus);zaehlen();zeichnen();$(`[data-a=${a}]`).focus()});
+$('#arten').addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;aus=aus.includes(a)?aus.filter(x=>x!==a):[...aus,a];mem.set('aus',aus);zaehlen();zeichnen();$(`[data-a=${a}]`).focus();if(hw)wege(hw.h)});
 $('#nur').addEventListener('input',e=>{nur=e.target.value.trim().toLowerCase().replace(/\s+/g,'');zaehlen();zeichnen();clearTimeout(nT);if(nur)nT=setTimeout(()=>{const b=karte.getBounds(),t=Date.now();if(!F.some(v=>v.n.toLowerCase()===nur&&b.contains(ort(v,t).p)))heim()},700)});
 let nT,hu;const sag=(t,ms=6e3)=>{clearTimeout(hu);$('#hinweis').textContent=t;hu=setTimeout(()=>$('#hinweis').textContent='',ms)};
 let ich;$('#ort').addEventListener('click',()=>{sag('Standort wird gesucht',12e3);karte.locate({timeout:1e4})});
-karte.on('locationfound',async e=>{sag('');ich?.remove();ich=L.circleMarker(e.latlng,{radius:8,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(karte);karte.setView(e.latlng,15);const{lat:a,lng:o}=e.latlng;try{const n=(await stops(a-.012,o-.018,a+.012,o+.018)).sort((x,y)=>km(x.p,[a,o])-km(y.p,[a,o]))[0];if(n){tab('ab');setze(n)}else sag('Keine Haltestelle im Umkreis von gut einem Kilometer.')}catch{sag('Haltestellen sind gerade nicht abrufbar.')}}).on('locationerror',e=>sag(e.code===1?'Der Browser hat den Standort nicht freigegeben.':'Standort nicht verfügbar. Er braucht meist eine https-Adresse.'));
+karte.on('locationfound',async e=>{sag('');ich?.remove();ich=L.circleMarker(e.latlng,{radius:8,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(karte);karte.setView(e.latlng,15);const{lat:a,lng:o}=e.latlng;try{const n=(await stops(a-.012,o-.018,a+.012,o+.018)).sort((x,y)=>km(x.p,[a,o])-km(y.p,[a,o]))[0];if(n){if(hw)wegeZu();tab('ab');setze(n)}else sag('Keine Haltestelle im Umkreis von gut einem Kilometer.')}catch{sag('Haltestellen sind gerade nicht abrufbar.')}}).on('locationerror',e=>sag(e.code===1?'Der Browser hat den Standort nicht freigegeben.':'Standort nicht verfügbar. Er braucht meist eine https-Adresse.'));
 karte.on('contextmenu',e=>{setzNach({name:'Punkt auf der Karte',p:[e.latlng.lat,e.latlng.lng]})});
 
 const runde=()=>{if(document.hidden)return;fahrzeuge();if(offen==='ab')tafel();if(offen==='sv'&&!VB.sv.mehr&&!VB.sv.laedt&&Date.now()-VB.sv.t>11e4)strecke();if(offen==='ro'&&VB.ro.I&&!VB.ro.mehr&&$('#wz').value==='jetzt'&&Date.now()-VB.ro.t>11e4)suche(true);if(trip){const id=wahl;hol(T+'v6/trip?tripId='+enc(id)+'&language=de').then(j=>{if(wahl===id){trip=j.legs[0];fahrtZeigen()}}).catch(()=>{})}if(Date.now()-mT>6e5)stoerungen()};

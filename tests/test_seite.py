@@ -24,6 +24,7 @@ def seite(b, w, h, dunkel=False, standort=True):
     c = b.new_context(viewport=dict(width=w, height=h), device_scale_factor=1.5, color_scheme='dark' if dunkel else 'light', locale='de-DE',
                       timezone_id='Europe/Berlin', geolocation=dict(latitude=49.2125, longitude=8.6530), permissions=['geolocation'] if standort else [])
     p = c.new_page(); p.fehl = []; p.on('pageerror', lambda e: p.fehl.append(str(e)))
+    p.add_init_script("window.T=[];const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...a){T.push(t);return f.call(this,t,...a)}")   # merkt sich die Beschriftungen der Karte
     p.route('**/*', A.route); p.goto(SEITE); p.wait_for_timeout(1800)
     p.x = lambda s: ' '.join(p.inner_text(s).split())
     return p
@@ -42,6 +43,10 @@ def durchlauf(b, name, w, h, dunkel, standort):
     e = x('#svE'); pruefe('Strecke zeigt S3 und RE73', 'S3' in e and 'RE73' in e, e)
     pruefe('Strecke fragt nur Kronau ab', fragt('from', KRONAU) and not any('1862' in l for l in A.log) and not p.locator('#bf').count(), A.log); pruefe('Ausfall wird gemeldet', 'fällt aus' in e, e)
     pruefe('Beim Öffnen nur eine Verbindungsabfrage', sum(l.startswith("{'fromPlace'") for l in A.log) == 1, A.log)
+    zoom = lambda r: ([klick(f'.leaflet-control-zoom-{r}', 400) for _ in range(3)], p.wait_for_timeout(1200))
+    g = lambda: [re.search(r'precision=(\d)', l)[1] for l in A.log if 'map/trips' in l]; n = g()
+    pruefe('Gesamtansicht lädt grobe Linien', n and set(n) == {'4'}, n); zoom('in'); pruefe('Näher heran lädt genaue Linien nach', g()[len(n):] == ['5'], g())
+    zoom('out'); pruefe('Zurück zur Gesamtansicht wieder grob', g()[-1] == '4' and 'Keine' not in x('#lage'), (g(), x('#lage')))
     klick('#svE [data-k] >> nth=0'); pruefe('Details klappen auf', 'Zwischenhalte' in x('#svE .vd'), ''); bild('strecke-offen')
     klick('#svE [data-f] >> nth=0'); pruefe('Fahrt mit allen Halten', 'nächster Halt Bad Schönborn Süd' in x('#fahrt') and 'Halt entfällt' in x('#fahrt'), x('#fahrt')); pruefe('Fahrt nennt den Endhalt', x('#fahrt h2') == 'Heidelberg, Hauptbahnhof', x('#fahrt h2')); klick('#zu', 200)
     n = p.locator('#svE .v').count(); klick('#svE [data-mehr]'); pruefe('Spätere Verbindungen kommen dazu', p.locator('#svE .v').count() > n, n)
@@ -57,9 +62,17 @@ def durchlauf(b, name, w, h, dunkel, standort):
     p.eval_on_selector('aside', 'a => a.scrollTop = a.scrollHeight'); klick('#tabs [data-t=ab]', 400)
     pruefe('Reiter beginnt oben', p.evaluate("document.querySelector('#ab').getBoundingClientRect().top - document.querySelector('#tabs').getBoundingClientRect().bottom") >= -1)
     e = x('#tafel'); pruefe('Abfahrten ohne Doppelte', e.count('Ittersbach') == 1 and 'S11 S11' not in e, e); pruefe('Fremder Text bleibt Text', '<b>x</b>' in e, e)
-    if name == 'handy':
-        u, k = p.locator('#hname').bounding_box(), p.locator('#hin').bounding_box()
-        pruefe('Haltestelle steht in einer Zeile über den Knöpfen', u['height'] < 30 and k['y'] >= u['y'] + u['height'], (x('#hname'), u, k))
+    u, k = p.locator('#hname').bounding_box(), p.locator('#hin').bounding_box()
+    pruefe('Haltestelle steht in einer Zeile über den Knöpfen', u['height'] < 30 and k['y'] >= u['y'] + u['height'], (x('#hname'), u, k))
+    wege = lambda: [l for l in A.log if 'v6/trip?' in l]; texte = lambda: (p.evaluate('T.length=0'), p.wait_for_timeout(1300), set(p.evaluate('T')))[2]; an = lambda: p.get_attribute('#lw', 'aria-pressed') == 'true'
+    A.log.clear(); klick('#favs button >> nth=0', 1800); n = len(wege()); s = texte()
+    pruefe('Haltestelle zeigt Linienwege', an() and 2 <= n <= 6 and {'Heidelberg Hbf', 'Bad Schönborn-Kronau'} <= s, (n, s))
+    pruefe('Hin- und Rückrichtung nur einmal geladen', any('S3x' in l for l in wege()) and not any('S3Karlsruhe' in l for l in wege()), wege())
+    pruefe('Einfache Richtung nur ab hier', 'Östringen' in s and 'Mingolsheim West' not in s, s)
+    pruefe('Nur Fahrzeuge dieser Haltestelle', re.match(r'1 Fahrt\b', x('#lage')), x('#lage')); bild('linienwege')
+    klick('#tafel [data-t] >> nth=0', 1200); klick('#zu', 1200); s = texte(); pruefe('Linienwege nach Einzelfahrt wieder da', an() and 'Heidelberg Hbf' in s, s)
+    klick('#lw', 900); pruefe('Linienwege ausgeblendet', not an() and 'Heidelberg Hbf' not in texte() and re.match(r'\d\d+ Fahrten', x('#lage')), x('#lage'))
+    A.log.clear(); klick('#lw', 1500); pruefe('Linienwege aus dem Zwischenspeicher', an() and not wege(), wege()); klick('#tabs [data-t=sv]', 300); pruefe('Reiterwechsel blendet sie aus', not an()); klick('#tabs [data-t=ab]', 300)
     p.fill('#suche', 'Kronau'); p.wait_for_timeout(700); klick('#treffer button', 900); pruefe('Haltestelle gewechselt', x('#hname') == 'Kronau Ortsmitte', x('#hname')); bild('abfahrten')
     klick('#tabs [data-t=st]', 200); klick('#st summary >> nth=0', 200); e = x('#st'); pruefe('Störungen gefiltert und bereinigt', 'Daxlanden' in e and 'Baden-Baden' not in e and 'alert' not in e, e)
     p.fill('#nur', 's31'); p.wait_for_timeout(1200); pruefe('Linienfilter', '1 Fahrt der Linie S31' in x('#lage'), x('#lage'))
