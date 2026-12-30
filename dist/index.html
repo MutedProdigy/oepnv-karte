@@ -1860,10 +1860,13 @@ async function fahrzeuge() {
   const k = rechteck(karte.getBounds().pad(.12)), t = Date.now(), pr = genau();
   if (k[0] >= k[2] || k[1] >= k[3]) return;
   const zeit = (d) => new Date(t + d).toISOString();
+  // Der Dienst liefert Abfahrten nur bis zur vorletzten vollen Minute vor endTime. In der Nahansicht reicht der Zeitraum
+  // eine Minute weiter, damit für stehende Fahrzeuge die nächste Richtung bekannt ist
+  const ende = pr === 5 ? 135e3 : 75e3;
   const teil = (k, z) =>
     hol([
       `${T}v6/map/trips?zoom=${z}&min=${k[0].toFixed(4)},${k[1].toFixed(4)}&max=${k[2].toFixed(4)},${k[3].toFixed(4)}`,
-      `&startTime=${zeit(-15e3)}&endTime=${zeit(75e3)}&precision=${pr}`,
+      `&startTime=${zeit(-15e3)}&endTime=${zeit(ende)}&precision=${pr}`,
     ].join(''));
   const teile = [teil(k, stufe())];
   if (umHalt()) teile.push(teil([hw.h.p[0] - .3, hw.h.p[1] - .45, hw.h.p[0] + .3, hw.h.p[1] + .45], 11));
@@ -1929,7 +1932,8 @@ function bauen(j, pr) {
   });
 }
 
-// Wo die Fahrt v zur Zeit t ist: p Punkt, r Richtung, v Verspätung in min, h hält gerade, nach nächster Halt
+// Wo die Fahrt v zur Zeit t ist: p Punkt, r Richtung (null, wenn unbekannt), h steht gerade, v Verspätung in min,
+// nach nächster Halt
 function ort(v, t) {
   let s = v.S[0];
   for (const x of v.S) {
@@ -1940,14 +1944,20 @@ function ort(v, t) {
   let i = 1;
   while (i < s.w.length - 1 && s.w[i] < d) i++;
   const A = s.p[i - 1], B = s.p[i] || A, l = (s.w[i] ?? 0) - s.w[i - 1], f = l > 0 ? (d - s.w[i - 1]) / l : 0;
+  // Im Stehen zählt die Richtung der nächsten Abfahrt, gemessen über die ersten 30 m. Ist keine bekannt, meist weil die
+  // Fahrt hier endet, bleibt sie offen
+  const steht = t < s.a || q >= 1, start = s.p[0];
+  const voraus = steht ? t < s.a && s.p.find((x) => km(x, start) > .03) : l > 0 && B;
   return {
     p: [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f],
-    r: l > 0 ? Math.atan2(-(B[0] - A[0]) / Math.cos(A[0] * Math.PI / 180), B[1] - A[1]) : null,
+    r: voraus ? richtung(steht ? start : A, voraus) : null,
+    h: steht,
     v: Math.max(0, min(t < s.a ? s.a : s.b, t < s.a ? s.sa : s.sb)),
-    h: q <= 0 || q >= 1,
     nach: s.nach,
   };
 }
+
+const richtung = (a, b) => Math.atan2(-(b[0] - a[0]) / Math.cos(a[0] * Math.PI / 180), b[1] - a[1]);
 
 function zaehlen() {
   const b = karte.getBounds(),
@@ -2052,7 +2062,8 @@ function zeichnen() {
       cx.strokeStyle = '#1a73e8';
       cx.stroke();
     }
-    if (o.r !== null && !o.h && z >= 11.5) {
+    // Richtungspfeil: ausgefüllt in Fahrt, nur der Umriss im Stehen
+    if (o.r !== null && z >= 11.5) {
       const e = Math.abs(Math.cos(o.r)) * w / 2 + Math.abs(Math.sin(o.r)) * h / 2 + 7;
       cx.save();
       cx.translate(q.x, q.y);
@@ -2062,10 +2073,15 @@ function zeichnen() {
       cx.lineTo(e - 7, -5);
       cx.lineTo(e - 7, 5);
       cx.closePath();
-      cx.fillStyle = v.c;
       cx.strokeStyle = '#fff';
-      cx.lineWidth = 1.5;
+      cx.lineWidth = o.h ? 5 : 1.5;
       cx.stroke();
+      if (o.h) {
+        cx.strokeStyle = v.c;
+        cx.lineWidth = 2;
+        cx.stroke();
+      }
+      cx.fillStyle = o.h ? '#fff' : v.c;
       cx.fill();
       cx.restore();
     }
@@ -3605,7 +3621,17 @@ const runde = () => {
   }
 };
 
-setInterval(runde, 6e4);
+// Abgerufen wird jede Minute zur Sekunde 50. Alle Zeiten liegen auf vollen Minuten, und so ist jede Abfahrt der nächsten
+// Minute rechtzeitig da. Sonst bleiben Fahrzeuge bis zum folgenden Abruf an der Haltestelle stehen
+const takt = () => {
+  const jetzt = Date.now(), naechste = Math.ceil((jetzt + 5e3 - 5e4) / 6e4) * 6e4 + 5e4;
+  setTimeout(() => {
+    takt();
+    runde();
+  }, naechste - jetzt);
+};
+
+takt();
 
 setInterval(() => {
   if (!document.hidden) {

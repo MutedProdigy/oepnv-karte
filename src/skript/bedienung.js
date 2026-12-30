@@ -133,7 +133,17 @@ const runde = () => {
   }
 };
 
-setInterval(runde, 6e4);
+// Abgerufen wird jede Minute zur Sekunde 50. Alle Zeiten liegen auf vollen Minuten, und so ist jede Abfahrt der nächsten
+// Minute rechtzeitig da. Sonst bleiben Fahrzeuge bis zum folgenden Abruf an der Haltestelle stehen
+const takt = () => {
+  const jetzt = Date.now(), naechste = Math.ceil((jetzt + 5e3 - 5e4) / 6e4) * 6e4 + 5e4;
+  setTimeout(() => {
+    takt();
+    runde();
+  }, naechste - jetzt);
+};
+
+takt();
 
 setInterval(() => {
   if (!document.hidden) {

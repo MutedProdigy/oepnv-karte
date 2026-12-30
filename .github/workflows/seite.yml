@@ -35,6 +35,9 @@ jobs:
       - name: Deutschland prüfen
         if: ${{ !cancelled() }}
         run: python3 tests/test_deutschland.py
+      - name: Fahrzeuge prüfen
+        if: ${{ !cancelled() }}
+        run: python3 tests/test_fahrzeuge.py
       - name: Bilder der Tests aufheben
         if: failure()
         uses: actions/upload-artifact@v4

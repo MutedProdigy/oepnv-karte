@@ -39,7 +39,7 @@ def _(auf):
 @fall('6 Ergebnis bleibt stehen, während ein neues Ziel getippt wird')
 def _(auf):
     p = auf(uhr=True); p.klick('#tabs [data-t=ro]'); p.fill('#nach', 'Schloss'); p.vor(0.5); p.klick('#nachL button >> nth=-1', 900); n = p.locator('#roE .v').count(); assert n
-    A.log.clear(); p.klick('#nach', 50); p.keyboard.type('Ma'); p.vor(130); assert p.locator('#roE .v').count() == n and 'Bitte' not in x(p, '#roE') and any("{'from" in l for l in A.log), x(p, '#roE')
+    A.log.clear(); p.klick('#nach', 50); p.keyboard.type('Ma'); p.vor(175); assert p.locator('#roE .v').count() == n and 'Bitte' not in x(p, '#roE') and any("{'from" in l for l in A.log), x(p, '#roE')
     assert p.input_value('#nach') == 'Ma'
 
 @fall('7 Späte Routensuche lässt den anderen Reiter in Ruhe')
