@@ -5,11 +5,13 @@ function tab(t) {
     $('#' + k).hidden = k !== t;
     $(`#tabs [data-t=${k}]`).setAttribute('aria-selected', k === t);
   }
-  if (rv && rv.wo !== t) routeWeg();
+  if (rv && rv.wo !== t) routeParken();
   if (hw && t !== 'ab') wegeZu();
+  if (!rv && VB[t]?.gemerkt) routeHolen(t);
   const d = $('#' + t).getBoundingClientRect().top - $('#tabs').getBoundingClientRect().bottom;
   if (d < 0) $('aside').scrollTop += d;
   if (t === 'sv' && !VB.sv.laedt && Date.now() - VB.sv.t > 6e4) strecke();
+  if (t === 'ro' && routeAktuell() && !VB.ro.laedt && Date.now() - VB.ro.t > 6e4) suche(true);
   if (t === 'ab' && tafelL !== hier && Date.now() - tafelT > 5e4) tafel();
 }
 
@@ -74,10 +76,16 @@ const sag = (t, ms = 6e3) => {
 
 let ich;
 
-$('#ort').addEventListener('click', () => {
-  sag('Standort wird gesucht', 12e3);
-  karte.locate({ timeout: 1e4 });
-});
+// Zuerst der genaue Standort. Klappt der nicht rechtzeitig, etwa im Gebäude, genügt der grobe
+let ortGrob = false;
+
+function orten(grob) {
+  ortGrob = grob;
+  sag('Standort wird gesucht', 14e3);
+  karte.locate(grob ? { timeout: 1e4 } : { timeout: 12e3, enableHighAccuracy: true, maximumAge: 2e4 });
+}
+
+$('#ort').addEventListener('click', () => orten(false));
 
 karte.on('locationfound', async (e) => {
   hand++;
@@ -100,6 +108,7 @@ karte.on('locationfound', async (e) => {
     )[0];
     if (n) {
       if (hw) wegeZu();
+      if (wahl) zu();
       setze(n);
       tab('ab');
     } else sag('Keine Haltestelle im Umkreis von gut einem Kilometer.');
@@ -108,12 +117,14 @@ karte.on('locationfound', async (e) => {
   }
 }).on(
   'locationerror',
-  (e) =>
+  (e) => {
+    if (e.code !== 1 && !ortGrob) return orten(true);
     sag(
       e.code === 1
         ? 'Der Browser hat den Standort nicht freigegeben.'
         : 'Standort nicht verfügbar. Er braucht meist eine https-Adresse.',
-    ),
+    );
+  },
 );
 
 karte.on('contextmenu', (e) => {
@@ -125,9 +136,7 @@ const runde = () => {
   fahrzeuge();
   if (offen === 'ab') tafel();
   if (offen === 'sv' && !VB.sv.laedt && Date.now() - VB.sv.t > 11e4) strecke();
-  if (offen === 'ro' && VB.ro.I && !VB.ro.laedt && VB.ro.frage?.art === 'jetzt' && Date.now() - VB.ro.t > 11e4) {
-    suche(true);
-  }
+  if (offen === 'ro' && routeAktuell() && !VB.ro.laedt && Date.now() - VB.ro.t > 11e4) suche(true);
   if (wahl) fahrtHolen(wahl);
   // Holt nach, was wegen einer Störung fehlt
   haltLaden();
@@ -155,8 +164,54 @@ setInterval(() => {
 }, 1000);
 
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && Date.now() - stand > 5e4) runde();
+  if (document.hidden) sitzungMerken();
+  else if (Date.now() - stand > 5e4) runde();
 });
+
+// Handys laden Seiten im Hintergrund oft neu. Reiter, Routensuche und gewählte Verbindungen überstehen das: 30 Minuten
+// lang, eine gewählte Verbindung bis zur Ankunft
+const ohneV = (v) => v && { ...v, V: undefined }, mitV = (v) => v && { ...v, V: v.L.filter((l) => l.tripId) };
+
+function sitzungMerken() {
+  const verbindung = (wo) => rv?.wo === wo ? rv : VB[wo].gemerkt;
+  mem.set('sitzung', {
+    t: Date.now(),
+    offen,
+    ich: ICH.p,
+    frage: VB.ro.I && VB.ro.frage,
+    sv: ohneV(verbindung('sv')),
+    ro: ohneV(verbindung('ro')),
+  });
+}
+
+addEventListener('pagehide', sitzungMerken);
+
+// Stellt die letzte Sitzung wieder her und nennt den Reiter, der zu öffnen ist
+function sitzungHolen() {
+  const s = mem.get('sitzung', null);
+  try {
+    const laeuft = (v) => v?.b > Date.now();
+    if (!s || Date.now() - s.t > 18e5 && !laeuft(s.sv) && !laeuft(s.ro)) return 'sv';
+    if (laeuft(s.sv)) VB.sv.gemerkt = mitV(s.sv);
+    if (laeuft(s.ro)) VB.ro.gemerkt = mitV(s.ro);
+    if (s.frage) {
+      const ort = (o) => o.ich ? ICH : o;
+      ICH.p = s.ich;
+      VB.ro.frage = { ...s.frage, von: ort(s.frage.von), nach: ort(s.frage.nach) };
+      rVon = VB.ro.frage.von;
+      rNach = VB.ro.frage.nach;
+      $('#wz').value = s.frage.art;
+      $('#wt').value = s.frage.zt;
+      $('#wt').hidden = s.frage.art === 'jetzt';
+      $('#nv').checked = !s.frage.fern;
+      formular();
+    }
+    return VB[s.offen] || s.offen === 'ab' ? s.offen : 'sv';
+  } catch {
+    VB.sv.gemerkt = VB.ro.gemerkt = VB.ro.frage = null;
+    return 'sv';
+  }
+}
 
 let erst = true;
 
@@ -164,7 +219,9 @@ new ResizeObserver(() => {
   karte.invalidateSize();
   if (erst) {
     erst = false;
-    heim();
+    // Eine wiederhergestellte Verbindung bestimmt den Ausschnitt, sonst die Startregion
+    if (rv) routeKarte(rv, true);
+    else heim();
   }
   bald();
 }).observe($('#feld'));
@@ -174,7 +231,7 @@ kopf();
 tafel();
 strKopf();
 formular();
-tab('sv');
+tab(sitzungHolen());
 zaehlen();
 $('#tafel').innerHTML = '<p class="leer">Abfahrten werden geladen</p>';
 runde();

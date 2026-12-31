@@ -15,7 +15,7 @@ Autoverkehr ist ausdrücklich nicht gewünscht. Sprache von Oberfläche und Code
 - `vendor/`: Leaflet 1.9.4 und Schrift Istok Web, beides wird eingebettet
 - `dist/index.html`: Ergebnis, nicht von Hand ändern, aber mit einchecken. `dist/webseite.zip` ist dasselbe als ZIP
 - `.github/workflows/seite.yml`: baut und testet bei jedem Push. Nur wenn alles durchläuft, wird `main` auf GitHub Pages veröffentlicht. Passt `dist/index.html` nicht zu `src/`, bricht der Ablauf ab
-- `tests/`: `attrappe.py` baut die Antworten der Dienste nach, `test_seite.py` bedient die Seite, `test_fehler.py` prüft die am 30.12.2026 behobenen Fehler einzeln (mit einer älteren `index.html` als Argument auch zur Gegenprobe), `test_fehler2.py` ebenso die 17 der zweiten Durchsicht, `test_deutschland.py` Zoomstufen, Suche und Großbahnhöfe, `test_fahrzeuge.py` Bewegung, Pfeile und Takt. `werkzeug.py` ist das gemeinsame Gerüst
+- `tests/`: `attrappe.py` baut die Antworten der Dienste nach, `test_seite.py` bedient die Seite, `test_fehler.py` prüft die am 30.12.2026 behobenen Fehler einzeln (mit einer älteren `index.html` als Argument auch zur Gegenprobe), `test_fehler2.py` ebenso die 17 der zweiten Durchsicht, `test_fehler3.py` acht der dritten, `test_deutschland.py` Zoomstufen, Suche und Großbahnhöfe, `test_fahrzeuge.py` Bewegung, Pfeile und Takt. `werkzeug.py` ist das gemeinsame Gerüst
 
 ## Befehle
 
@@ -24,7 +24,8 @@ python3 build.py                                   # braucht nur Python
 deno fmt                                           # Skript und Stil umbrechen, Regeln in deno.json
 python3 -m venv .venv && .venv/bin/pip install playwright   # einmalig
 .venv/bin/python tests/test_seite.py               # nach dem Bauen
-.venv/bin/python tests/test_fehler.py              # ebenso, alle fünf können gleichzeitig laufen
+.venv/bin/python tests/test_fehler.py              # ebenso, alle sechs können gleichzeitig laufen
+.venv/bin/python tests/test_fehler3.py
 .venv/bin/python tests/test_fehler2.py
 .venv/bin/python tests/test_deutschland.py
 .venv/bin/python tests/test_fahrzeuge.py
@@ -102,7 +103,11 @@ Quelle: https://transitous.org/api/. Vor Änderungen am Abrufverhalten dort nach
 - Restzeiten stehen in `data-r` und laufen über `restzeiten()` jede Sekunde weiter. Nie nur beim Laden ausrechnen
 - Auffrischen und „Spätere Verbindungen“ unter „Route“ beziehen sich auf `VB.ro.frage`, die abgeschickte Suche, nicht auf das Formular
 - Ein Fehlabruf darf brauchbare Angaben nicht löschen, sondern nur einen Hinweis ergänzen
-- Die gewählte Verbindung bleibt nach der Abfahrt bis zur Ankunft stehen, obwohl `/plan` sie nicht mehr nennt. Ihre Zeiten kommen dann aus `/trip` (`unterwegsAuffrischen()`)
+- Die gewählte Verbindung bleibt nach der Abfahrt bis zur Ankunft stehen, obwohl `/plan` sie nicht mehr nennt. Ihre Zeiten kommen dann aus `/trip` (`unterwegsAuffrischen()`). Halte dabei über `parentId` vergleichen: `stopId` gehört zum Gleis und ändert sich bei einem Gleiswechsel
+- Beim Wechsel des Reiters wird sie geparkt (`routeParken()`, `VB.….gemerkt`) und beim Zurückkommen geholt. `routeWeg()` ist nur für echtes Abwählen
+- `sitzungMerken()` legt beim Verlassen Reiter, Routensuche und gewählte Verbindungen im Browser ab, samt dem Standort der Suche. Sie gelten 30 Minuten, eine Verbindung bis zur Ankunft
+- Routen mit fester Uhrzeit werden ab zwei Stunden vor der Abfahrt aufgefrischt (`routeAktuell()`). `/plan` mit `time` nennt auch schon abgefahrene Züge
+- Tippen auf freie Kartenstellen schließt erst nach 300 ms, damit Doppeltippen nur zoomt
 - Das Fahrtfenster rechnet jede Sekunde neu (`fahrtZeigen()`), schreibt aber nur bei Änderungen
 - Tippen auf die Karte: Das Schild eines Fahrzeugs geht vor, sonst gewinnt, was näher am Finger liegt
 - Nach Fehlern nie sofort erneut abfragen. Beim Folgen löst jede Sekunde eine Kartenbewegung aus (`haltPause`)

@@ -71,6 +71,7 @@ const knapp = (v) =>
   v.V.slice(1).map((l, i) => {
     const a = v.L.indexOf(v.V[i]), m = v.L.slice(a + 1, v.L.indexOf(l)).reduce((s, w) => s + (w.distance || 0), 0);
     return {
+      ort: v.V[i].to.name,
       min: min(Z(l.startTime), Z(v.V[i].endTime)),
       m,
       rest: (Z(l.startTime) - Z(v.V[i].endTime)) / 6e4 - m / 72,
@@ -128,6 +129,8 @@ function fusswege(v, wo) {
 function umstiegWarnung(v) {
   const u = knapp(v);
   if (!u) return '';
+  // Unterwegs kann der erste Zug so spät sein, dass der nächste schon weg ist
+  if (u.min < 0) return `<small class="li ro">Anschluss in ${esc(u.ort)} voraussichtlich verpasst</small>`;
   const strecke = u.m >= 50 ? ` für ${Math.round(u.m / 10) * 10} m Weg` : '';
   return `<small class="li sp">Knapper Umstieg, ${Math.max(0, u.min)} min${strecke}</small>`;
 }
@@ -290,7 +293,10 @@ function uebernimm(wo, neu, mehr, fuss) {
 
 // Holt die Zeiten einer schon abgefahrenen Verbindung einzeln je Fahrt
 async function unterwegsAuffrischen(wo) {
-  const alt = rv, gleich = (h, o) => o.stopId ? h.stopId === o.stopId : h.name === o.name;
+  // stopId gehört zum Gleis und ändert sich bei einem Gleiswechsel, parentId bleibt
+  const alt = rv,
+    gleich = (h, o) =>
+      h.stopId && h.stopId === o.stopId || h.parentId && h.parentId === o.parentId || h.name === o.name;
   const V = await Promise.all(alt.V.map(async (l) => {
     try {
       const f = (await hol(T + 'v6/trip?tripId=' + enc(l.tripId) + '&language=de')).legs[0];
@@ -325,6 +331,30 @@ async function unterwegsAuffrischen(wo) {
   x.I = x.I?.map((o) => o.tk === v.tk ? v : o);
   ergebnis(wo);
   if (!wahl) routeKarte(v);
+}
+
+// Beim Wechsel des Reiters verschwindet die gewählte Verbindung von der Karte, bleibt aber gemerkt (x.gemerkt)
+function routeParken() {
+  VB[rv.wo].gemerkt = rv;
+  const wo = rv.wo;
+  rv = null;
+  rT = new Set();
+  if (!wahl) weg.clearLayers();
+  ergebnis(wo);
+  bald();
+}
+
+// Zurück im Reiter wird sie wieder gezeigt, auch wenn sie schon abgefahren ist. Nach der Ankunft nicht mehr
+function routeHolen(wo) {
+  const x = VB[wo], v = x.gemerkt;
+  x.gemerkt = null;
+  if (!v || v.b <= Date.now()) return;
+  rv = { ...(x.I?.find((o) => o.tk === v.tk) || v), wo };
+  rT = new Set(rv.V.map((l) => l.tripId));
+  if (!x.I?.some((o) => o.tk === v.tk)) x.I = [...x.I || [], rv].sort((a, b) => a.a - b.a);
+  ergebnis(wo);
+  if (!wahl) routeKarte(rv, true);
+  bald();
 }
 
 // Meine Strecken
@@ -379,7 +409,7 @@ async function strecke(mehr) {
 
 const neuStrecke = () => {
   if (rv) routeWeg();
-  VB.sv.I = null;
+  VB.sv.I = VB.sv.gemerkt = null;
   VB.sv.mehr = false;
   strKopf();
   strecke();

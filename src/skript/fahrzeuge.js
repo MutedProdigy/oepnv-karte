@@ -421,7 +421,13 @@ const nah = (L, q, r) =>
     return d < (m?.d ?? r) ? { d, x } : m;
   }, null)?.x;
 
+// Tippen auf eine freie Stelle schließt, was offen ist, aber erst wenn kein zweiter Tipp folgt: Der zoomt nur
+let leer;
+
+karte.on('dblclick', () => clearTimeout(leer));
+
 karte.on('click', (e) => {
+  clearTimeout(leer);
   const q = e.containerPoint, f = nah([...P].reverse(), q, 22), h = karte.getZoom() >= 13.5 && nah(halte, q, 22);
   // Wer auf das Schild tippt, meint das Fahrzeug. Sonst gewinnt, was näher am Finger liegt
   const abstand = (x) => Math.hypot(x.x - q.x, x.y - q.y);
@@ -431,8 +437,12 @@ karte.on('click', (e) => {
     setze(h);
     tab('ab');
     wege(hier);
-  } else if (wahl) zu();
-  else if (hw) wegeZu(true);
+  } else {
+    leer = setTimeout(() => {
+      if (wahl) zu();
+      else if (hw) wegeZu(true);
+    }, 300);
+  }
 });
 
 karte.on('mousemove', (e) => {

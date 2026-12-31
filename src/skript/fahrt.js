@@ -2,6 +2,7 @@
 let fahrtLaedt = null;
 
 async function fahrt(id, hin) {
+  clearTimeout(leer);
   wahl = id;
   trip = null;
   alleHalte = false;

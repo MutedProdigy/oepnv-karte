@@ -47,7 +47,7 @@ async function suche(still, mehr) {
   x.fehler = '';
   if (frisch) {
     if (rv) routeWeg();
-    x.I = null;
+    x.I = x.gemerkt = null;
     x.mehr = false;
     ergebnis('ro');
   }
@@ -92,6 +92,17 @@ async function suche(still, mehr) {
   }
 }
 
+// Lohnt sich das Auffrischen? „Jetzt los“ immer, mit fester Uhrzeit ab zwei Stunden vor der ersten Abfahrt bis zur
+// letzten Ankunft
+function routeAktuell() {
+  const x = VB.ro, n = Date.now();
+  if (!x.frage) return false;
+  // Nach dem Neuladen der Seite ist die Frage bekannt, aber noch nichts geladen. Nach einem Fehler nicht von selbst
+  // wiederholen, sonst fragt der Browser immer wieder nach dem Standort
+  if (!x.I) return !x.t;
+  return x.frage.art === 'jetzt' || x.I.some((v) => v.a < n + 72e5 && v.b > n);
+}
+
 const zuL = () => {
   $('#vonL').innerHTML = $('#nachL').innerHTML = '';
 };
@@ -100,6 +111,7 @@ function setzNach(o) {
   rNach = o;
   if (!rVon) rVon = ICH;
   formular();
+  VB.ro.gemerkt = null;
   tab('ro');
   suche();
 }

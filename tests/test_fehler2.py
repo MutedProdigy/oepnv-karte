@@ -168,6 +168,10 @@ def _(auf):
     p = folge(auf); cd = p.context.new_cdp_session(p); cd.send('Emulation.setTouchEmulationEnabled', dict(enabled=True, maxTouchPoints=5)); X, Y = 150, 170; z = p.evaluate(MITTE)[2]
     T = lambda art, *q: cd.send('Input.dispatchTouchEvent', dict(type=art, touchPoints=[dict(x=u, y=v, id=i) for i, (u, v) in enumerate(q)])); T('touchStart', (X - 20, Y), (X + 20, Y))
     for k in range(1, 16): T('touchMove', (X - 20 - 4 * k, Y), (X + 20 + 4 * k, Y)); p.wait_for_timeout(16)
-    T('touchEnd'); p.wait_for_timeout(2500); m = p.locator('#map').bounding_box(); assert an(p, '#folgen') and p.evaluate(MITTE)[2] > z and math.dist(p.evaluate('Wo.S1'), (m['width'] / 2, m['height'] / 2)) < 40, (z, p.evaluate(MITTE))
+    T('touchEnd'); m = p.locator('#map').bounding_box(); abstand = lambda: math.dist(p.evaluate('Wo.S1'), (m['width'] / 2, m['height'] / 2))
+    for _ in range(16):   # auf langsamen Rechnern braucht die Karte länger, bis sie wieder mittig steht
+        p.wait_for_timeout(500)
+        if p.evaluate(MITTE)[2] > z and abstand() < 40: break
+    assert an(p, '#folgen') and p.evaluate(MITTE)[2] > z and abstand() < 40, (an(p, '#folgen'), z, p.evaluate(MITTE), abstand())
 
 lauf.los()
