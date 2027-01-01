@@ -13,8 +13,10 @@ Autoverkehr ist ausdrücklich nicht gewünscht. Sprache von Oberfläche und Code
   - `abfahrten.js`, `linienwege.js`, `verbindungen.js` (mit „Strecken“), `route.js`, `bedienung.js` Reiter, Filter, Standort, Takt und Start
 - `src/grenze.js`: Umriss Deutschlands samt Küstengewässern (BKG VG250, auf 200 m vereinfacht). Nicht von Hand ändern, `python3 werkzeug/grenze.py` erzeugt sie neu. Die Quelle muss in der Fußzeile stehen bleiben (dl-de/by-2-0)
 - `vendor/`: Leaflet 1.9.4 und Schrift Istok Web, beides wird eingebettet
-- `dist/index.html`: Ergebnis, nicht von Hand ändern, aber mit einchecken. `dist/webseite.zip` ist dasselbe als ZIP
-- `.github/workflows/seite.yml`: baut und testet bei jedem Push. Nur wenn alles durchläuft, wird `main` auf GitHub Pages veröffentlicht. Passt `dist/index.html` nicht zu `src/`, bricht der Ablauf ab
+- `src/logo.svg` (Browsertab) und `src/logo-app.svg` (Startbildschirm, volle Fläche, Wichtiges nur im inneren Kreis von 80 %). Nach Änderungen `.venv/bin/python werkzeug/logo.py` ausführen, das erzeugt die PNG-Dateien in `src/app/` neu
+- `src/app/`: Manifest und Symbole für den Startbildschirm, `build.py` kopiert sie nach `dist/`. Die Seite läuft auch ohne sie, das Logo für den Tab steckt in `index.html`. Im Manifest bewusst keine `id`: Sie gälte für die ganze Adresse `github.io`, nicht nur für dieses Projekt
+- `dist/`: Ergebnis, nicht von Hand ändern, aber mit einchecken. `dist/webseite.zip` ist dasselbe als ZIP
+- `.github/workflows/seite.yml`: baut und testet bei jedem Push. Nur wenn alles durchläuft, wird `main` auf GitHub Pages veröffentlicht. Passt `dist/` nicht zu `src/`, bricht der Ablauf ab
 - `tests/`: `attrappe.py` baut die Antworten der Dienste nach, `test_seite.py` bedient die Seite, `test_fehler.py` prüft die am 30.12.2026 behobenen Fehler einzeln (mit einer älteren `index.html` als Argument auch zur Gegenprobe), `test_fehler2.py` ebenso die 17 der zweiten Durchsicht, `test_fehler3.py` acht der dritten, `test_deutschland.py` Zoomstufen, Suche und Großbahnhöfe, `test_fahrzeuge.py` Bewegung, Pfeile und Takt. `werkzeug.py` ist das gemeinsame Gerüst
 
 ## Befehle
@@ -24,11 +26,12 @@ python3 build.py                                   # braucht nur Python
 deno fmt                                           # Skript und Stil umbrechen, Regeln in deno.json
 python3 -m venv .venv && .venv/bin/pip install playwright   # einmalig
 .venv/bin/python tests/test_seite.py               # nach dem Bauen
-.venv/bin/python tests/test_fehler.py              # ebenso, alle sechs können gleichzeitig laufen
+.venv/bin/python tests/test_fehler.py              # ebenso, alle sieben können gleichzeitig laufen
 .venv/bin/python tests/test_fehler3.py
 .venv/bin/python tests/test_fehler2.py
 .venv/bin/python tests/test_deutschland.py
 .venv/bin/python tests/test_fahrzeuge.py
+.venv/bin/python tests/test_app.py                 # Logo, Manifest, Installierbarkeit
 python3 -m http.server -d dist 8000                # http://localhost:8000, dort geht auch der Standort
 ```
 

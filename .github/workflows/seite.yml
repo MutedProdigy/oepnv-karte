@@ -23,11 +23,14 @@ jobs:
       - name: Bauen
         run: |
           python3 build.py
-          git diff --exit-code --stat dist/index.html || { echo '::error::dist/index.html passt nicht zu src/. Bitte python3 build.py ausführen und mit einchecken.'; exit 1; }
+          git status --porcelain dist | grep . && { echo '::error::dist/ passt nicht zu src/. Bitte python3 build.py ausführen und dist/ mit einchecken.'; exit 1; } || true
       - name: Playwright einrichten
         # Den Browser bringt der Rechner von GitHub mit (Google Chrome)
         run: pip install --quiet playwright==1.66.1
+      - name: Logo und Startbildschirm-App prüfen
+        run: python3 tests/test_app.py
       - name: Seite bedienen
+        if: ${{ !cancelled() }}
         run: python3 tests/test_seite.py
       - name: Behobene Fehler prüfen
         if: ${{ !cancelled() }}
@@ -54,7 +57,8 @@ jobs:
       - name: Seite bereitlegen
         run: |
           mkdir _site
-          cp dist/index.html _site/
+          cp dist/* _site/
+          rm -f _site/webseite.zip
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
